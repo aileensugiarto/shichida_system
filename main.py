@@ -28,6 +28,7 @@ from model.admin.level import model_level, model_add_level, model_edit_level, mo
 from model.admin.recap import model_recap
 from model.admin.account import model_edit_account, model_process_edit_account
 from model.admin.trial import model_trial, model_edit_trial, model_process_edit_trial, model_delete_trial, model_add_trial
+from model.admin.teacher_report import model_teacher_report
 
 from model.director.auth import model_director_signup, model_director_login, model_director_logout, login_required_director
 from model.director.branch import model_branch, model_add_branch, model_edit_branch, model_process_edit_branch, model_delete_branch
@@ -599,6 +600,13 @@ def process_edit_trial():
 @login_required
 def delete_trial(id):
   return model_delete_trial(id)
+
+
+# TEACHER REPORT
+@app.route('/teacher_report')
+@login_required
+def teacher_report():
+  return model_teacher_report()
 
 
 #################################################################################
