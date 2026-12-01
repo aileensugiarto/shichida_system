@@ -146,9 +146,13 @@ def model_teacher_report():
             for age in range(1, 7):
                 monthly = [month_counts[m][age - 1] for m in months]
                 rows.append({"age": age, "monthly": monthly, "total": sum(monthly)})
+            # Monthly totals across age groups (keep the bottom TOTAL row),
+            # but there is intentionally no grand total for the whole term.
+            month_totals = [sum(month_counts[m]) for m in months]
             teacher_reports.append({
                 "name": teacher_name,
                 "rows": rows,
+                "month_totals": month_totals,
             })
 
         return render_template(
