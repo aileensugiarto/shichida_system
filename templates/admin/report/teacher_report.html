@@ -83,7 +83,6 @@
               {% for row in teacher.rows %}
               <tr><td>{{ row.age }} year{% if row.age != 1 %}s{% endif %}</td>{% for value in row.monthly %}<td>{{ value }}</td>{% endfor %}<td class="total-col">{{ row.total }}</td></tr>
               {% endfor %}
-              <tr class="total-row"><th>TOTAL</th>{% for value in teacher.month_totals %}<td>{{ value }}</td>{% endfor %}<td>{{ teacher.term_total }}</td></tr>
             </tbody>
           </table>
         </div>
