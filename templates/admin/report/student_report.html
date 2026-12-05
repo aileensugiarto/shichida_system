@@ -201,6 +201,35 @@
                 padding: 9px 16px;
             }
         }
+
+        .name-box {
+            max-width: auto;
+            height: 24px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            white-space: nowrap;
+            padding: 2px 6px;
+            margin: auto;
+            text-align: center;
+        }
+
+        .name-box span {
+            display: inline-block;
+            min-width: 100%;
+        }
+
+        .name-box::-webkit-scrollbar {
+            height: 3px;
+        }
+
+        .name-box::-webkit-scrollbar-thumb {
+            background-color: #c1c1c1;
+            border-radius: 10px;
+        }
+
+        .name-box::-webkit-scrollbar-thumb:hover {
+            background-color: #999;
+        }
     </style>
 </head>
 
@@ -282,7 +311,11 @@
                             {% for student in group.students %}
                             <tr>
                                 <td class="text-center">{{ student.no }}</td>
-                                <td>{{ student.name }}</td>
+                                <td>
+                                    <div class="name-box">
+                                        <span>{{student.name}}</span>
+                                    </div>
+                                </td>
                                 <td class="text-center">{{ student.dob }}</td>
                                 <td class="text-center">{{ student.age }}</td>
                                 <td>{{ student.class_schedule }}</td>
