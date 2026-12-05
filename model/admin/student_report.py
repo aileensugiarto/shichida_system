@@ -13,6 +13,15 @@ TERM_FIRST_MONTH = {
     4: 10,  # October
 }
 
+# Student status and teacher assignment are evaluated at the end
+# of the selected term, using the same latest-period rule as teacher.py.
+TERM_LAST_MONTH = {
+    1: 3,
+    2: 6,
+    3: 9,
+    4: 12,
+}
+
 def _parse_date(value):
     """Accept DATE objects and common date strings used by this project."""
     if not value:
@@ -270,6 +279,8 @@ def model_student_report():
         report_term = 1
 
     report_month_num = TERM_FIRST_MONTH[report_term]
+    status_month_num = TERM_LAST_MONTH[report_term]
+
     report_month = calendar.month_name[report_month_num]
     age_month_label = calendar.month_abbr[report_month_num].upper()
     report_date = date(report_year, report_month_num, 1)
@@ -316,23 +327,19 @@ def model_student_report():
         }
 
         for student_id, name, dob, join_date in student_rows:
-            joined_date = _parse_date(join_date)
 
-            # Exclude students who joined after the report period.
-            if joined_date and joined_date > report_date:
-                continue
-
+            # Match teacher.py: find the latest student-period record
+            # up to the selected period, then include only Current Students.
+            # For a term report, the selected period is the final month of that term.
             period = _get_effective_period(
-                cur, student_id, report_year, report_month_num
+                cur, student_id, report_year, status_month_num
             )
 
-            # ONLY SHOW CURRENT STUDENTS.
-            # Exclude Past Students, Waiting List, and students without a period.
+            # Students without a period record are not included.
             if not period:
                 continue
 
             student_status = str(period[1] or "").strip()
-
             if student_status.casefold() != "current student":
                 continue
 
@@ -346,7 +353,7 @@ def model_student_report():
             teacher_name = grouped[teacher_id]["teacher"]
 
             schedule_display = _get_effective_schedule(
-                cur, student_id, admin_id, report_year, report_month_num
+                cur, student_id, admin_id, report_year, status_month_num
             )
 
             payment = payment_allocations.get(student_id, {})
