@@ -318,14 +318,25 @@ def model_student_report():
         for student_id, name, dob, join_date in student_rows:
             joined_date = _parse_date(join_date)
 
-            # Exclude students who joined after the first month of this term.
+            # Exclude students who joined after the report period.
             if joined_date and joined_date > report_date:
                 continue
 
             period = _get_effective_period(
                 cur, student_id, report_year, report_month_num
             )
-            teacher_id = period[0] if period else None
+
+            # ONLY SHOW CURRENT STUDENTS.
+            # Exclude Past Students, Waiting List, and students without a period.
+            if not period:
+                continue
+
+            student_status = str(period[1] or "").strip()
+
+            if student_status.casefold() != "current student":
+                continue
+
+            teacher_id = period[0]
 
             # If the period's teacher is not in this admin's teacher list,
             # place the student in Unassigned rather than losing the student.
