@@ -1,140 +1,372 @@
 <!-- SIDEBAR -->
 <style>
     #sidebar {
-      min-height: 100vh;
-      transition: width 0.3s;
-      border-right: 1px solid #ebebeb;
-      width: 200px;
-      min-width: 200px;
-      flex-shrink: 0;
-      background-color: white;
+        height: 100vh;
+        min-height: 100vh;
+        overflow-y: auto;
+        overflow-x: hidden;
+        position: sticky;
+        top: 0;
+        transition: width 0.3s;
+        border-right: 1px solid #ebebeb;
+        width: 200px;
+        min-width: 200px;
+        flex-shrink: 0;
+        background-color: white;
+        scrollbar-width: thin;
+        scrollbar-color: #ffb18f #fff7f2;
+    }
+
+    /* Scrollbar styling for Chrome, Edge and Safari */
+    #sidebar::-webkit-scrollbar {
+        width: 3px !important; 
+    }
+
+    #sidebar::-webkit-scrollbar-track {
+        background: #fff7f2;
+    }
+
+    #sidebar::-webkit-scrollbar-thumb {
+        background: #ffb18f;
+        border-radius: 10px;
+    }
+
+    #sidebar::-webkit-scrollbar-thumb:hover {
+        background: #e84100;
     }
 
     #sidebar.collapsed {
-      width: 80px !important;
-      min-width: 80px !important;
+        width: 90px !important;
+        min-width: 90px !important;
     }
 
     #sidebar .nav-link span {
-      transition: opacity 0.3s;
+        transition: opacity 0.3s;
+    }
+
+    #sidebar .nav-link {
+        display: flex;
+        align-items: center;
     }
 
     #sidebar.collapsed .nav-link {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 12px 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px 0;
     }
 
     #sidebar.collapsed .nav-link span {
-      display: none;
+        display: none;
     }
 
     #sidebar.collapsed .nav-link i {
-      margin-right: 0 !important;
-      font-size: 18px;
+        margin-right: 0 !important;
+        font-size: 18px;
     }
 
     #sidebar.collapsed .nav-item {
-      width: 100%;
-      display: flex;
-      justify-content: center;
+        width: 100%;
+        display: flex;
+        justify-content: center;
     }
 
     #sidebar .nav-item span {
-      font-family: Lexend;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 1.3px;
-      text-transform: uppercase;
-      color: #4b5563;
-      position: relative;
-      transition: color 0.3s ease;
+        font-family: Lexend;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: #4b5563;
+        position: relative;
+        transition: color 0.3s ease;
     }
 
     #sidebar .nav-item i {
-      color: #e84100;
+        color: #e84100;
     }
 
     #toggle-btn {
-      color: #4b5563;
-      border: 2px solid #ff946a;
-      background-color: #fff2be;
-      border-radius: 10px;
+        color: #4b5563;
+        border: 2px solid #ff946a;
+        background-color: #fff2be;
+        border-radius: 10px;
+    }
+
+    /* COLLAPSIBLE SECTION HEADINGS */
+    .sidebar-section-toggle {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 0;
+        background: transparent;
+        font-family: Lexend, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        color: #a0a0a0;
+        text-transform: uppercase;
+        text-align: left;
+        padding: 14px 10px 8px;
+        margin-top: 5px;
+    }
+
+    .sidebar-section-toggle:hover {
+        color: #e84100;
+    }
+
+    .sidebar-section-toggle .section-chevron {
+        font-size: 10px;
+        transition: transform 0.2s ease;
+    }
+
+    .sidebar-section-toggle[aria-expanded="false"] .section-chevron {
+        transform: rotate(-90deg);
+    }
+
+    .sidebar-section-content {
+        overflow: hidden;
+    }
+
+    #sidebar.collapsed .sidebar-section-toggle {
+        justify-content: center;
+        padding: 12px 0 6px;
+    }
+
+    #sidebar.collapsed .sidebar-section-toggle .section-title {
+        display: none;
+    }
+
+    #sidebar.collapsed .sidebar-section-toggle .section-chevron {
+        font-size: 11px;
+    }
+
+    #sidebar.collapsed .sidebar-section-toggle {
+        min-height: 28px;
     }
 </style>
 
-<div id="sidebar" class="text-white p-3" style="width: 200px; background-color: white;">
+<div id="sidebar" class="text-white p-3"
+    style="width: 200px; background-color: white;">
 
-    <button id="toggle-btn" class="btn btn-outline-light w-100 mb-4">
+    <button id="toggle-btn" class="btn btn-outline-light w-100 mb-4" type="button"
+        aria-label="Collapse sidebar">
         <i class="fa-solid fa-bars"></i>
     </button>
 
     <ul class="nav nav-pills flex-column mb-auto">
-        <!-- Dashboard -->
-        <li class="nav-item mb-2">
-            <a href="/dashboard_admin" class="nav-link text-white">
-                <i class="fa-solid fa-gauge-high me-2"></i>
-                <span>Dashboard</span>
-            </a>
+
+        <!-- ================= MAIN ================= -->
+        <li>
+            <button class="sidebar-section-toggle" type="button"
+                data-section-target="mainSection"
+                aria-expanded="true"
+                title="Main">
+                <span class="section-title">Main</span>
+                <i class="fa-solid fa-chevron-down section-chevron"></i>
+            </button>
+            <div id="mainSection" class="sidebar-section-content">
+                <ul class="nav nav-pills flex-column">
+
+                    <li class="nav-item mb-2">
+                        <a href="/dashboard_admin" class="nav-link text-white">
+                            <i class="fa-solid fa-gauge-high me-2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/level" class="nav-link text-white">
+                            <i class="fa-solid fa-layer-group me-2"></i>
+                            <span>Levels</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/teacher" class="nav-link text-white">
+                            <i class="fa-solid fa-chalkboard-user me-2"></i>
+                            <span>Teachers</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/student" class="nav-link text-white">
+                            <i class="fa-solid fa-users me-2"></i>
+                            <span>Students</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/schedule" class="nav-link text-white">
+                            <i class="fa-solid fa-calendar-days me-2"></i>
+                            <span>Schedule</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/payment" class="nav-link text-white">
+                            <i class="fa-solid fa-money-bill me-2"></i>
+                            <span>Payment</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/trial" class="nav-link text-white">
+                            <i class="fa-solid fa-child-reaching me-2"></i>
+                            <span>Trial</span>
+                        </a>
+                    </li>
+
+                </ul>
+            </div>
         </li>
-        <!-- Levels -->
-        <li class="nav-item mb-2">
-            <a href="/level" class="nav-link text-white">
-                <i class="fa-solid fa-level-up me-2"></i>
-                <span>Levels</span>
-            </a>
+
+        <!-- ================= STUDENT MANAGEMENT ================= -->
+        <li>
+            <button class="sidebar-section-toggle" type="button"
+                data-section-target="studentManagementSection"
+                aria-expanded="true"
+                title="Student Management">
+                <span class="section-title">Student Management</span>
+                <i class="fa-solid fa-chevron-down section-chevron"></i>
+            </button>
+            <div id="studentManagementSection" class="sidebar-section-content">
+                <ul class="nav nav-pills flex-column">
+
+                    <li class="nav-item mb-2">
+                        <a href="/enrollment_report" class="nav-link text-white">
+                            <i class="fa-solid fa-user-plus me-2" style="font-size: 14px;"></i>
+                            <span>Enrollment</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/withdrawal_report" class="nav-link text-white">
+                            <i class="fa-solid fa-user-minus me-2" style="font-size: 14px;"></i>
+                            <span>Withdrawal</span>
+                        </a>
+                    </li>
+
+                </ul>
+            </div>
         </li>
-        <!-- Teachers -->
-        <li class="nav-item mb-2">
-            <a href="/teacher" class="nav-link text-white">
-                <i class="fa-solid fa-chalkboard-user me-2"></i>
-                <span>Teachers</span>
-            </a>
+
+        <!-- ================= REPORTS ================= -->
+        <li>
+            <button class="sidebar-section-toggle" type="button"
+                data-section-target="reportsSection"
+                aria-expanded="true"
+                title="Reports">
+                <span class="section-title">Reports</span>
+                <i class="fa-solid fa-chevron-down section-chevron"></i>
+            </button>
+            <div id="reportsSection" class="sidebar-section-content">
+                <ul class="nav nav-pills flex-column">
+
+                    <li class="nav-item mb-2">
+                        <a href="/monthly_summary" class="nav-link text-white">
+                            <i class="fa-solid fa-chart-pie me-2"></i>
+                            <span>Monthly Summary</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/student_report" class="nav-link text-white">
+                            <i class="fa-solid fa-user-graduate me-2"></i>
+                            <span>Student Report</span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item mb-2">
+                        <a href="/teacher_report" class="nav-link text-white">
+                            <i class="fa-solid fa-file-lines me-2"></i>
+                            <span>Teacher Report</span>
+                        </a>
+                    </li>
+
+                </ul>
+            </div>
         </li>
-        <!-- Students -->
-        <li class="nav-item mb-2">
-            <a href="/student" class="nav-link text-white">
-                <i class="fa-solid fa-users me-2"></i>
-                <span>Students</span>
-            </a>
-        </li>
-        <!-- Schedule -->
-        <li class="nav-item mb-2">
-            <a href="/schedule" class="nav-link text-white">
-                <i class="fa-solid fa-calendar-days me-2"></i>
-                <span>Schedule</span>
-            </a>
-        </li>
-        <!-- Payment -->
-        <li class="nav-item mb-2">
-            <a href="/payment" class="nav-link text-white">
-                <i class="fa-solid fa-money-bill me-2"></i>
-                <span>Payment</span>
-            </a>
-        </li>
-        <!-- Recap -->
-        <li class="nav-item mb-2">
-            <a href="/recap" class="nav-link text-white">
-                <i class="fa-solid fa-file-lines me-2"></i>
-                <span>Recap</span>
-            </a>
-        </li>
-        <!-- Trial Students -->
-        <li class="nav-item mb-2">
-            <a href="/trial" class="nav-link text-white">
-                <i class="fa-solid fa-child-reaching me-2"></i>
-                <span>Trial</span>
-            </a>
-        </li>
+
     </ul>
 </div>
 
 <script>
-    const toggleBtn = document.getElementById("toggle-btn");
-    const sidebar = document.getElementById("sidebar");
+    document.addEventListener("DOMContentLoaded", function () {
+        const sidebar = document.getElementById("sidebar");
+        const toggleBtn = document.getElementById("toggle-btn");
 
-    toggleBtn.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
+        // Use localStorage so sidebar settings survive page navigation
+        // and browser refreshes.
+        const STORAGE_PREFIX = "adminSidebar_";
+        const SCROLL_STORAGE_KEY = STORAGE_PREFIX + "scrollTop";
+
+        // Restore the previous sidebar scroll position.
+        const savedScrollTop = localStorage.getItem(SCROLL_STORAGE_KEY);
+        if (savedScrollTop !== null) {
+            sidebar.scrollTop = Number(savedScrollTop) || 0;
+        }
+
+        // Save the scroll position while scrolling and before navigating away.
+        sidebar.addEventListener("scroll", function () {
+            localStorage.setItem(SCROLL_STORAGE_KEY, String(sidebar.scrollTop));
+        });
+
+        // Save once more when the user clicks a sidebar link.
+        sidebar.querySelectorAll("a.nav-link").forEach(function (link) {
+            link.addEventListener("click", function () {
+                localStorage.setItem(SCROLL_STORAGE_KEY, String(sidebar.scrollTop));
+            });
+        });
+
+        // Restore the whole sidebar's collapsed/expanded width.
+        const savedSidebarState = localStorage.getItem(STORAGE_PREFIX + "collapsed");
+
+        if (savedSidebarState === "true") {
+            sidebar.classList.add("collapsed");
+        }
+
+        // Save the whole sidebar's width whenever its toggle is clicked.
+        toggleBtn.addEventListener("click", function () {
+            sidebar.classList.toggle("collapsed");
+
+            localStorage.setItem(
+                STORAGE_PREFIX + "collapsed",
+                sidebar.classList.contains("collapsed") ? "true" : "false"
+            );
+        });
+
+        // Restore each section's open/closed state independently.
+        document.querySelectorAll(".sidebar-section-toggle").forEach(function (sectionButton) {
+            const targetId = sectionButton.dataset.sectionTarget;
+            const sectionContent = document.getElementById(targetId);
+            const storageKey = STORAGE_PREFIX + "section_" + targetId;
+
+            const savedState = localStorage.getItem(storageKey);
+
+            // If no preference has been saved yet, keep the section open.
+            const shouldBeExpanded = savedState === null || savedState === "true";
+
+            sectionButton.setAttribute("aria-expanded", String(shouldBeExpanded));
+            sectionContent.hidden = !shouldBeExpanded;
+
+            // Save the section state immediately when it is toggled.
+            sectionButton.addEventListener("click", function () {
+                const isExpanded = sectionButton.getAttribute("aria-expanded") === "true";
+                const newState = !isExpanded;
+
+                sectionButton.setAttribute("aria-expanded", String(newState));
+                sectionContent.hidden = !newState;
+
+                localStorage.setItem(storageKey, String(newState));
+            });
+        });
+
+        // Re-apply scroll position after section visibility has been restored.
+        const finalSavedScrollTop = localStorage.getItem(SCROLL_STORAGE_KEY);
+        if (finalSavedScrollTop !== null) {
+            sidebar.scrollTop = Number(finalSavedScrollTop) || 0;
+        }
     });
-  </script>
+</script>

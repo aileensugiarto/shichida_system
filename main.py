@@ -28,7 +28,13 @@ from model.admin.level import model_level, model_add_level, model_edit_level, mo
 from model.admin.recap import model_recap
 from model.admin.account import model_edit_account, model_process_edit_account
 from model.admin.trial import model_trial, model_edit_trial, model_process_edit_trial, model_delete_trial, model_add_trial
+
+# REPORTS
 from model.admin.teacher_report import model_teacher_report
+from model.admin.student_report import model_student_report
+from model.admin.enrollment import model_enrollment_report
+from model.admin.withdrawal import model_withdrawal_report
+from model.admin.summary import model_monthly_summary
 
 from model.director.auth import model_director_signup, model_director_login, model_director_logout, login_required_director
 from model.director.branch import model_branch, model_add_branch, model_edit_branch, model_process_edit_branch, model_delete_branch
@@ -608,6 +614,29 @@ def delete_trial(id):
 def teacher_report():
   return model_teacher_report()
 
+# STUDENT REPORT
+@app.route('/student_report')
+@login_required
+def student_report():
+  return model_student_report()
+
+# ENROLLMENT REPORT
+@app.route('/enrollment_report')
+@login_required
+def enrollment_report():
+   return model_enrollment_report()
+
+# WITHDRAWAL REPORT
+@app.route('/withdrawal_report')
+@login_required
+def withdrawal_report():
+   return model_withdrawal_report()
+
+# SUMMARY
+@app.route('/monthly_summary', methods=['GET', 'POST'])
+@login_required
+def monthly_summary():
+   return model_monthly_summary()
 
 #################################################################################
 ################################## DIRECTOR #####################################

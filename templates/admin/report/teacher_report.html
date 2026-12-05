@@ -1,41 +1,182 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300..700&family=Lexend:wght@100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300..700&family=Lexend:wght@100..900&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <title>Teacher Report</title>
   <style>
-    body { overflow-x: hidden; }
-    .report-page { background-color: #f4f6f9; min-height: 100vh; }
-    .filter-input { border-radius: 12px; overflow: hidden; border: 1px solid #dedede; }
-    .filter-input .input-group-text { background: #fff1d9; border: none; color: #ff682d; }
-    .filter-input .form-select { border: none; box-shadow: none; font-weight: 500; font-size: 14px; }
-    .apply-btn { font-family: Lexend; text-transform: uppercase; background-color: #fff2be; border: 2px solid #ffa682; font-size: 13px; font-weight: bold; color: #4b5563; border-radius: 10px; letter-spacing: 1px; }
-    .period-header { display: inline-flex; align-items: center; gap: 8px; background: white; padding: 8px 18px; border-radius: 7px; font-family: Lexend; font-size: 13px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; border: 1px solid #e5e7eb; margin-bottom: 16px; }
-    .period-separator { color: #e84100; font-size: 10px; }
-    .teacher-report-card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 26px; box-shadow: 0 2px 7px rgba(0,0,0,.04); }
-    .teacher-title { font-family: Lexend; font-weight: 700; font-size: 16px; margin-bottom: 10px; }
-    .report-table { border-collapse: collapse; width: 100%; background: white; margin-bottom: 0; }
-    .report-table th, .report-table td { border: 1px solid #333 !important; text-align: center; padding: 5px 10px; font-size: 13px; }
-    .report-table thead th { background: #d9e2f3; font-family: Lexend; font-weight: 600; }
-    .report-table .total-row, .report-table .total-col { background: #e9ecef; font-weight: 700; }
-    .report-table .total-row th, .report-table .total-row td { background: #e9ecef; }
-    @media print {
-      .no-print, nav, #sidebar { display: none !important; }
-      body, .report-page { background: white !important; }
-      .report-page { padding: 0 !important; }
-      .teacher-report-card { box-shadow: none; border: none; padding: 0; page-break-inside: avoid; margin-bottom: 18px; }
-      .teacher-report-card:not(:first-child) { page-break-before: always; }
-      .report-table th, .report-table td { padding: 4px 7px; }
+    body {
+      overflow-x: hidden;
+    }
+
+    .report-page {
+      background-color: #f4f6f9;
+      min-height: 100vh;
+    }
+
+    .filter-input {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #dedede;
+    }
+
+    .filter-input .input-group-text {
+      background: #fff1d9;
+      border: none;
+      color: #ff682d;
+    }
+
+    .filter-input .form-select {
+      border: none;
+      box-shadow: none;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .apply-btn {
+      font-family: lexend;
+      text-transform: uppercase;
+      background-color: #fff2be;
+      border: 2px solid #ffa682;
+      font-size: 13px;
+      font-weight: bold;
+      color: #4b5563;
+      border-radius: 10px;
+      letter-spacing: 1px;
+    }
+
+    .period-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: white;
+      padding: 8px 18px;
+      border-radius: 7px;
+      font-family: Lexend;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 16px;
+    }
+
+    .period-separator {
+      color: #e84100;
+      font-size: 10px;
+    }
+
+
+    /* Two equal-width teacher tables on large screens */
+    .teacher-report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+
+    .teacher-report-card {
+      min-width: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+    }
+
+    .teacher-title {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 50px;
+      margin: 0;
+      background: #fff;
+      border: 1px solid #d9dee3;
+      border-bottom: 2px solid #ff682d;
+      color: #333;
+      font-family: Lexend, sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .report-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 75vh;
+    }
+
+    .report-table-wrap .report-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .report-table {
+      width: 100%;
+      margin: 0;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background: #fff;
+    }
+
+    .report-table th,
+    .report-table td {
+      border: 1px solid #dedede !important;
+      text-align: center;
+    }
+
+    .report-table thead th {
+      background: #d9e2f3;
+      /* background-color: #F4F6F8; */
+      font-family: lexend;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 12px 8px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      color: #333;
+      /* color: #3d4b5c; */
+    }
+
+    .report-table tbody td {
+      padding: 8px 9px;
+      background: #fff;
+      font-weight: 500;
+      font-size: 14px;
+      color: black;
+      border: 1px solid #d9dee3;
+    }
+
+    .report-table .total-row th,
+    .report-table .total-row td,
+    .report-table .total-col {
+      background: #e9ecef;
+      font-weight: 700;
+    }
+
+    @media (max-width: 991.98px) {
+      .teacher-report-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
+
 <body style="font-family: Quicksand;">
   {% include 'admin/components/top_navbar.html' %}
   <div class="d-flex">
@@ -43,58 +184,66 @@
     <div class="flex-grow-1 p-4 report-page">
       <h2 class="mb-4 fw-bold">Teacher Report</h2>
 
-      <form method="GET" class="row g-2 align-items-end mb-4 no-print">
+      <form method="GET" class="row g-2 align-items-end mb-4">
         <div class="col-md-3">
-          <label class="form-label fw-bold">Year</label>
           <div class="input-group filter-input">
             <span class="input-group-text"><i class="fa-solid fa-calendar-days"></i></span>
             <select name="year" id="yearSelect" class="form-select"></select>
           </div>
         </div>
         <div class="col-md-3">
-          <label class="form-label fw-bold">Term</label>
           <div class="input-group filter-input">
             <span class="input-group-text"><i class="fa-solid fa-book-open"></i></span>
             <select name="term" id="termSelect" class="form-select">
-              {% for t in range(1,5) %}<option value="{{ t }}" {% if selected_term == t %}selected{% endif %}>Term {{ t }}</option>{% endfor %}
+              {% for t in range(1,5) %}<option value="{{ t }}" {% if selected_term == t %}selected{% endif %}>Term
+                {{ t }}</option>{% endfor %}
             </select>
           </div>
         </div>
         <div class="col-auto">
-          <button class="btn apply-btn px-3 py-2">Apply</button>
-        </div>
-        <div class="col-auto">
-          <button type="button" class="btn btn-outline-secondary fw-bold" onclick="window.print()"><i class="fa-solid fa-print me-1"></i> Print</button>
+          <button class="btn apply-btn">Apply</button>
         </div>
       </form>
 
       <div class="period-header">
-        <span>{{ selected_year }}</span><span class="period-separator">•</span><span>Term {{ selected_term }}</span>
-        {% for month_name in month_names %}<span class="period-separator">•</span><span>{{ month_name }}</span>{% endfor %}
+        <span>{{ selected_year }}</span>
+        <span class="period-separator">•</span>
+        <span>Term {{ selected_term }}</span>
+        <span class="period-separator">•</span>
+        <span class="period-months">{{ month_names | join(', ') }}</span>
       </div>
 
-      {% for teacher in teacher_reports %}
-      <section class="teacher-report-card">
-        <div class="teacher-title">Teacher: {{ teacher.name }}</div>
-        <div class="table-responsive">
-          <table class="table table-sm report-table">
-            <thead><tr><th>Age</th>{% for month_name in month_names %}<th>{{ month_name[:3] }}</th>{% endfor %}<th>Total</th></tr></thead>
-            <tbody>
-              {% for row in teacher.rows %}
-              <tr><td>{{ row.age }} year{% if row.age != 1 %}s{% endif %}</td>{% for value in row.monthly %}<td>{{ value }}</td>{% endfor %}<td class="total-col">{{ row.total }}</td></tr>
-              {% endfor %}
-              <tr class="total-row">
-                <th>TOTAL</th>
-                {% for value in teacher.month_totals %}<td>{{ value }}</td>{% endfor %}
-                <td class="total-col"></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-      {% else %}
-      <div class="alert alert-info">No teachers found for this branch.</div>
-      {% endfor %}
+      <div class="teacher-report-grid">
+        {% for teacher in teacher_reports %}
+        <section class="teacher-report-card">
+          <div class="teacher-title">{{ teacher.name }}</div>
+          <div class="report-table-wrap">
+            <table class="table table-sm report-table">
+              <thead>
+                <tr>
+                  <th>Age</th>{% for month_name in month_names %}<th>{{ month_name[:3] }}</th>{% endfor %}<th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in teacher.rows %}
+                <tr>
+                  <td>{{ row.age }} year{% if row.age != 1 %}s{% endif %}</td>{% for value in row.monthly %}<td>
+                    {{ value }}</td>{% endfor %}<td class="total-col">{{ row.total }}</td>
+                </tr>
+                {% endfor %}
+                <tr class="total-row">
+                  <th>TOTAL</th>
+                  {% for value in teacher.month_totals %}<td>{{ value }}</td>{% endfor %}
+                  <td class="total-col"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        {% else %}
+        <div class="alert alert-info">No teachers found for this branch.</div>
+        {% endfor %}
+      </div>
     </div>
   </div>
   <script>
@@ -102,10 +251,12 @@
     const currentYear = parseInt('{{ selected_year }}') || new Date().getFullYear();
     [currentYear - 1, currentYear, currentYear + 1].forEach(y => {
       const opt = document.createElement('option');
-      opt.value = y; opt.textContent = y;
+      opt.value = y;
+      opt.textContent = y;
       if (y === currentYear) opt.selected = true;
       yearSelect.appendChild(opt);
     });
   </script>
 </body>
+
 </html>
