@@ -221,6 +221,17 @@
       text-align: center;
     }
 
+    .telp-box {
+      max-width: 80px;
+      height: 24px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      padding: 2px 6px;
+      margin: auto;
+      text-align: center;
+    }
+
     .address-box {
       display: block;
       max-width: 110px;
@@ -248,11 +259,36 @@
       text-align: center;
     }
 
+    .join-date-box {
+      max-width: 80px;
+      height: 24px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      padding: 2px 6px;
+      margin: auto;
+      text-align: center;
+    }
+
+    .schedule-box {
+      max-width: 80px;
+      height: 24px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      padding: 2px 6px;
+      margin: auto;
+      text-align: center;
+    }
+
     .name-box::-webkit-scrollbar,
     .address-box::-webkit-scrollbar,
     .parent-box::-webkit-scrollbar,
     .teacher-box::-webkit-scrollbar,
-    .dob-box::-webkit-scrollbar {
+    .dob-box::-webkit-scrollbar,
+    .schedule-box::-webkit-scrollbar,
+    .telp-box::-webkit-scrollbar,
+    .join-date-box::-webkit-scrollbar {
       height: 3px;
     }
 
@@ -260,7 +296,10 @@
     .address-box::-webkit-scrollbar-thumb,
     .parent-box::-webkit-scrollbar-thumb,
     .teacher-box::-webkit-scrollbar-thumb,
-    .dob-box::-webkit-scrollbar-thumb {
+    .dob-box::-webkit-scrollbar-thumb,
+    .schedule-box::-webkit-scrollbar-thumb
+    .telp-box::-webkit-scrollbar-thumb,
+    .join-date-box::-webkit-scrollbar-thumb {
       background: #c1c1c1;
       border-radius: 10px;
     }
@@ -269,7 +308,10 @@
     .address-box::-webkit-scrollbar-thumb:hover,
     .parent-box::-webkit-scrollbar-thumb:hover,
     .teacher-box::-webkit-scrollbar-thumb:hover,
-    .dob-box::-webkit-scrollbar-thumb:hover {
+    .dob-box::-webkit-scrollbar-thumb:hover,
+    .schedule-box::-webkit-scrollbar-thumb:hover,
+    .telp-box::-webkit-scrollbar-thumb:hover,
+    .join-date-box::-webkit-scrollbar-thumb:hover {
       background: #999;
     }
   </style>
@@ -499,20 +541,31 @@
                   {{s.teacher}}
                 </div>
               </td>
-              <!-- <td>{{ s.teacher }}</td> -->
-              <td>{{ s.class_schedule }}</td>
+              <td>
+                <div class="schedule-box">
+                  {{s.class_schedule}}
+                </div>
+              </td>
               <td>
                 <div class="parent-box">
                   {{s.parent_name}}
                 </div>
               </td>
-              <td>{{ s.parent_telp if s.parent_telp else "" }}</td>
+              <td>
+                <div class="telp-box">
+                  {{ s.parent_telp if s.parent_telp else "" }}
+                </div>
+              </td>
               <td>
                 <div class="address-box {% if not s.address %}empty{% endif %}">
                   {{ s.address if s.address else "" }}
                 </div>
               </td>
-              <td>{{ s.join_date }}</td>
+              <td>
+                <div class="join-date-box">
+                  {{ s.join_date }}
+                </div>
+              </td>
               <td>
                 {% if s.status == 'Current Student' %}
                 <span class="badge bg-success" style="font-size:12px;">Current Student</span>
