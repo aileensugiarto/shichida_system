@@ -290,6 +290,7 @@
     .telp-box::-webkit-scrollbar,
     .join-date-box::-webkit-scrollbar {
       height: 3px;
+      display: block;
     }
 
     .name-box::-webkit-scrollbar-thumb,
@@ -313,6 +314,19 @@
     .telp-box::-webkit-scrollbar-thumb:hover,
     .join-date-box::-webkit-scrollbar-thumb:hover {
       background: #999;
+    }
+
+    /* ALWAYS SHOW HORIZONTAL SCROLLBARS */
+    .name-box,
+    .teacher-box,
+    .parent-box,
+    .telp-box,
+    .address-box,
+    .dob-box,
+    .join-date-box,
+    .schedule-box {
+        overflow-x: scroll !important;
+        overflow-y: hidden !important;
     }
   </style>
 </head>
