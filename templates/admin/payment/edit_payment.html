@@ -50,22 +50,11 @@
               style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;"></select>
           </div>
 
-          <!-- Term -->
+          <!-- Terms (year-aware, multiple selections allowed) -->
           <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Term (can select multiple)</label><br>
-            {% set selected_terms = data_payment[3].split(',') %}
-
-            <input type="checkbox" name="form_term" value="1" {% if '1' in selected_terms %}checked{% endif %}>
-            Term 1<br>
-
-            <input type="checkbox" name="form_term" value="2" {% if '2' in selected_terms %}checked{% endif %}>
-            Term 2<br>
-
-            <input type="checkbox" name="form_term" value="3" {% if '3' in selected_terms %}checked{% endif %}>
-            Term 3<br>
-
-            <input type="checkbox" name="form_term" value="4" {% if '4' in selected_terms %}checked{% endif %}>
-            Term 4<br>
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Terms (can select multiple)</label>
+            <div id="termCheckboxes" class="mt-1" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;" data-saved-terms="{{ data_payment[3] }}" data-payment-year="{{ data_payment[4] }}"></div>
+            <small class="text-muted">Terms are saved with their year, so Term 4 and Term 1 of the following year can be paid together.</small>
           </div>
 
           <!-- Student -->
@@ -81,46 +70,31 @@
           <div class="form-group mb-3">
             <label style="font-weight: 500; font-size: 15px;" class="mb-1">Tuition Fee</label>
             <input type="text" id="tuitionFee" name="form_tuition_fee" class="form-control" required
-              value="{{data_payment[10]}}" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              value="{{data_payment[9]}}" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
           </div>
 
           <!-- Registration Fee -->
           <div class="mb-3">
             <label style="font-weight: 500; font-size: 15px;" class="mb-1">Registration Fee</label>
             <select id="regFee" name="form_registration_fee" class="form-select"
-                    style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-              {% if data_payment[5] == 'already_paid' %}
-                <!-- Only show Already Paid -->
-                <option value="already_paid" selected>Already Paid</option>
-              {% else %}
-                <!-- Show all normal options -->
-                <option value="no" {% if data_payment[5]=='no' %}selected{% endif %}>No</option>
-                <option value="yes" {% if data_payment[5]=='yes' %}selected{% endif %}>Yes</option>
-                <option value="free" {% if data_payment[5]=='free' %}selected{% endif %}>Free</option>
-              {% endif %}
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              <option value="no" {% if data_payment[5]=='no' or data_payment[5]=='already_paid' %}selected{% endif %}>No
+              </option>
+              <option value="yes" {% if data_payment[5]=='yes' %}selected{% endif %}>Yes</option>
+              <option value="free" {% if data_payment[5]=='free' %}selected{% endif %}>Free</option>
             </select>
           </div>
 
-          <!-- Registration Fee -->
+          <!-- Discount -->
           <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Discount</label>
-            <select name="form_discount_type" class="form-select"
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Discount Name</label>
+            <input type="text" name="form_discount_type" id="discountType" class="form-control"
+              value="{{ data_payment[6] or '' }}" placeholder="Enter discount name (e.g. Sibling Discount)"
               style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-              <option value="">None</option>
-              <option value="pro-rate" {% if data_payment[6]=='pro-rate' %}selected{% endif %}>
-                Pro Rate
-              </option>
-              <option value="sibling" {% if data_payment[6]=='sibling' %}selected{% endif %}>
-                Sibling
-              </option>
-              <option value="bring-friend" {% if data_payment[6]=='bring-friend' %}selected{% endif %}>
-                Bring Friend
-              </option>
-            </select>
           </div>
 
           <!-- Payment Method -->
-          <div class="form-group mb-3">
+          <!-- <div class="form-group mb-3">
             <label style="font-weight: 500; font-size: 15px;" class="mb-1">Payment Method</label>
             <select name="form_payment_method" class="form-select"
               style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
@@ -129,14 +103,14 @@
               <option value="credit/debit card" {% if data_payment[8] == 'credit/debit card' %}selected{% endif %}>
                 Credit/Debit Card</option>
             </select>
-          </div>
+          </div> -->
 
 
           <!-- Payment Date -->
           <div class="form-group mb-3">
             <label style="font-weight: 500; font-size: 15px;" class="mb-1">Payment Date</label>
             <input type="date" name="form_payment_date" class="form-control" autocomplete="off"
-              value="{{ data_payment[9] }}" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              value="{{ data_payment[8] }}" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
           </div>
 
           <!-- Payment Summary -->
@@ -186,8 +160,8 @@
         let ribuan = split[0].substr(sisa).match(/\d{3}/gi);
 
         if (ribuan) {
-          let separator = sisa ? ',' : '';
-          rupiah += separator + ribuan.join(',');
+          let separator = sisa ? '.' : '';
+          rupiah += separator + ribuan.join('.');
         }
 
         return rupiah ? 'Rp ' + rupiah : '';
@@ -197,36 +171,81 @@
         return parseInt(value.replace(/[^0-9]/g, '')) || 0;
       }
 
-      // ================= YEAR =================
+      // ================= YEAR + YEAR-AWARE TERMS =================
       const yearSelect = document.getElementById("yearSelect");
-      let selectedYear = {{data_payment[4]}};
+      const termCheckboxes = document.getElementById("termCheckboxes");
+      const savedTermsRaw = termCheckboxes.dataset.savedTerms || "";
+      const paymentYear = parseInt(termCheckboxes.dataset.paymentYear, 10);
+      let selectedYear = paymentYear;
+
+      // Upgrade legacy values such as "3,4" to year-term tokens for display.
+      const savedTerms = savedTermsRaw.split(",").map(value => {
+        const token = value.trim();
+        if (/^\d{4}-[1-4]$/.test(token)) return token;
+        if (/^[1-4]$/.test(token)) return `${paymentYear}-${token}`;
+        return null;
+      }).filter(Boolean);
 
       function renderYears(centerYear) {
         yearSelect.innerHTML = "";
-        const years = [centerYear - 1, centerYear, centerYear + 1];
-
-        years.forEach(year => {
+        [centerYear - 1, centerYear, centerYear + 1].forEach(year => {
           const option = document.createElement("option");
           option.value = year;
           option.textContent = year;
-
           if (year === selectedYear) option.selected = true;
-
           yearSelect.appendChild(option);
         });
       }
 
-      renderYears(selectedYear);
+      const selectedTermTokens = new Set(savedTerms);
+      function renderTerms(centerYear) {
+        termCheckboxes.querySelectorAll("input[name='form_term']:checked").forEach(cb => selectedTermTokens.add(cb.value));
+        termCheckboxes.querySelectorAll("input[name='form_term']:not(:checked)").forEach(cb => selectedTermTokens.delete(cb.value));
+        termCheckboxes.innerHTML = "";
+        // Show only the selected payment year and the following year.
+        [centerYear, centerYear + 1].forEach(year => {
+          const yearColumn = document.createElement("div");
+          yearColumn.className = "term-year-column";
 
+          const yearLabel = document.createElement("div");
+          yearLabel.className = "fw-bold mb-2";
+          yearLabel.textContent = year;
+          yearColumn.appendChild(yearLabel);
+
+          for (let term = 1; term <= 4; term++) {
+            const token = `${year}-${term}`;
+            const wrapper = document.createElement("div");
+            wrapper.className = "form-check mb-1";
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.name = "form_term";
+            checkbox.value = token;
+            checkbox.id = `term-${year}-${term}`;
+            checkbox.className = "form-check-input";
+            checkbox.checked = selectedTermTokens.has(token);
+            const label = document.createElement("label");
+            label.className = "form-check-label";
+            label.htmlFor = checkbox.id;
+            label.textContent = `Term ${term}`;
+            wrapper.append(checkbox, label);
+            yearColumn.appendChild(wrapper);
+          }
+          termCheckboxes.appendChild(yearColumn);
+        });
+      }
+
+      renderYears(selectedYear);
+      renderTerms(selectedYear);
       yearSelect.addEventListener("change", function () {
-        selectedYear = parseInt(this.value);
+        selectedYear = parseInt(this.value, 10);
         renderYears(selectedYear);
+        renderTerms(selectedYear);
       });
 
       // ================= ELEMENTS =================
       const tuitionFee = document.getElementById("tuitionFee");
       const regFee = document.getElementById("regFee");
-      const discountType = document.querySelector("select[name='form_discount_type']");
+      const discountType = document.querySelector("input[name='form_discount_type']");
       const totalPayment = document.getElementById("totalPayment");
       const summaryBox = document.getElementById("paymentSummary");
 
@@ -236,7 +255,7 @@
       regFeeContainer.innerHTML = `
     <label class="mb-1" style="font-weight:500;font-size:15px;">Registration Amount</label>
     <input type="text" id="regFeeAmount" name="form_registration_amount" class="form-control"
-      value="{{ data_payment[11] or 0 }}" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+      value="{{ data_payment[10] or 0 }}" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
   `;
       regFee.parentNode.after(regFeeContainer);
 
@@ -254,18 +273,11 @@
 
       // ================= LOCK LOGIC =================
       function handleRegFeeLock() {
-        if (regFee.value === "already_paid") {
-          // regFee.disabled = true;
-          regFeeContainer.style.display = "none";
+        if (regFee.value === "yes") {
+          regFeeContainer.style.display = "block";
         } else {
-          regFee.disabled = false;
-
-          if (regFee.value === "yes") {
-            regFeeContainer.style.display = "block";
-          } else {
-            regFeeContainer.style.display = "none";
-            regFeeAmount.value = "Rp 0";
-          }
+          regFeeContainer.style.display = "none";
+          regFeeAmount.value = "Rp 0";
         }
       }
 
@@ -290,8 +302,8 @@
         calculateTotal();
       });
 
-      discountType.addEventListener("change", function () {
-        if (this.value !== "") {
+      discountType.addEventListener("input", function () {
+        if (this.value.trim() !== "") {
           discountContainer.style.display = "block";
         } else {
           discountContainer.style.display = "none";
@@ -329,24 +341,23 @@
         totalPayment.value = formatRupiah(total);
 
         // ===== SUMMARY =====
-        let html = "<b>Payment Summary</b><br>";
-        html += "Tuition: " + formatRupiah(tuition) + "<br>";
+        let summaryHTML = "<b>Payment Summary</b><br>";
+        summaryHTML += "Tuition: " + formatRupiah(tuition) + "<br>";
 
         if (regFee.value === "yes") {
-          html += "Registration: " + formatRupiah(reg) + "<br>";
+          summaryHTML += "Registration: " + formatRupiah(reg) + "<br>";
         } else if (regFee.value === "free") {
-          html += "Registration: FREE<br>";
-        } else if (regFee.value === "already_paid") {
-          html += "Registration: ALREADY PAID<br>";
+          summaryHTML += "Registration: FREE<br>";
         }
 
-        if (discountType.value !== "") {
-          html += "Discount (" + discountType.value + "): -" + formatRupiah(discount) + "<br>";
+        if (discountType.value.trim() !== "") {
+          summaryHTML += "Discount (" + discountType.value.trim() + "): -Rp " + discount.toLocaleString("id-ID") +
+            "<br>";
         }
 
-        html += "<hr><b>Total: " + formatRupiah(total) + "</b>";
+        summaryHTML += "<hr><b>Total: Rp" + total.toLocaleString("id-ID") + "</b>";
 
-        summaryBox.innerHTML = html;
+        summaryBox.innerHTML = summaryHTML;
       }
 
       calculateTotal();

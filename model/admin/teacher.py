@@ -1,7 +1,7 @@
 from flask import Flask, render_template, redirect, url_for, request, flash, session
 import os
 from db import mysql
-from model.admin.student import calculate_age, get_level_by_age, get_term_from_month
+from model.admin.student_ori import calculate_age, get_level_by_age, get_term_from_month
 
 
 # TEACHER

@@ -1,3 +1,4 @@
+<!-- schedule.html -->
 <!DOCTYPE html>
 <html lang="en">
 
@@ -700,7 +701,10 @@
 
     <!-- MAIN CONTENT -->
     <div class="flex-grow-1 p-4" style="background-color: #f4f6f9;">
-      <h2 class="mb-4 fw-bold">Schedule</h2>
+      <h2 class="mb-2 fw-bold">Schedule</h2>
+      <div class="text-muted mb-4" style="font-size: 13px; font-weight: 600;">
+        Showing current schedule: {{ current_schedule_year }} • Term {{ current_schedule_term }} • {{ current_schedule_month }}
+      </div>
       {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
       {% for category, message in messages %}
@@ -736,7 +740,7 @@
       </div>
 
       <!-- =================================================
-                 TEACHERS
+                 TEACHERS (current students show their latest effective regular schedule)
             ================================================= -->
       <div class="teacher-grid">
         {% for teacher_id, teacher in schedule_map.items() %}
@@ -773,6 +777,9 @@
                   <td>
                     <span class="student-name {% if student.student_type == 'trial' %}trial-student-name{% endif %}">
                       {{ student.name }}{% if student.age %} ({{ student.age }}){% endif %}
+                      {% if student.is_replacement %}
+                      <span class="badge bg-warning text-dark ms-1">Replacement</span>
+                      {% endif %}
                     </span>
                   </td>
 
@@ -819,7 +826,8 @@
                           {{ (student.id_student or "")|tojson }},
                           {{ (student.id_trial_student or "")|tojson }},
                           {{ student.id_level|tojson }},
-                          {{ student.notes|tojson }}
+                          {{ student.notes|tojson }},
+                          {{ student.is_replacement|tojson }}
                         )'>
                         <i class="fa-solid fa-pen"></i>
                       </button>
@@ -1077,6 +1085,15 @@
                 </option>
                 {% endfor %}
               </select>
+            </div>
+
+            <!-- Replacement Class -->
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="is_replacement" id="isReplacementClass" value="1" style="border: 0.8px solid #676767;">
+              <label class="form-check-label" for="isReplacementClass" style="font-weight: 500; font-size: 15px;">
+                Replacement Class <br>
+                <small style="color: #555; font-size: 13px;">Please tick if it's a replacement class</small>
+              </label>
             </div>
 
             <!-- Notes -->
@@ -1428,6 +1445,7 @@
       document.getElementById("trialStudentSelect").value = "";
       document.getElementById("levelSelect").value = "";
       document.querySelector("#teacherScheduleForm textarea[name='notes']").value = "";
+      document.getElementById("isReplacementClass").checked = false;
 
       setTeacherScheduleModalMode("add");
       toggleStudentType();
@@ -1449,7 +1467,8 @@
       studentId,
       trialStudentId,
       levelId,
-      notes
+      notes,
+      isReplacement
     ) {
 
       document.getElementById("modalScheduleId").value = scheduleId;
@@ -1467,6 +1486,7 @@
 
       document.querySelector("#teacherScheduleForm textarea[name='notes']").value =
         notes || "";
+      document.getElementById("isReplacementClass").checked = Boolean(isReplacement);
 
       setTeacherScheduleModalMode("edit");
       toggleStudentType();
@@ -1541,7 +1561,13 @@
       return fetch(
           "{{ url_for('get_schedule_students') }}"
         )
-        .then(response => response.json())
+        .then(async response => {
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.message || `HTTP ${response.status}`);
+          }
+          return data;
+        })
         .then(data => {
 
           if (!data.success) {
@@ -1589,10 +1615,10 @@
           console.error(error);
 
           studentSelect.innerHTML =
-            '<option value="">Unable to load</option>';
+            '<option value="">Unable to load students</option>';
 
           trialSelect.innerHTML =
-            '<option value="">Unable to load</option>';
+            '<option value="">Unable to load students</option>';
 
           throw error;
         });

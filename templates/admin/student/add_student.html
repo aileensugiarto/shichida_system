@@ -1,3 +1,4 @@
+<!-- add_student.html -->
 <!DOCTYPE html>
 <html lang="en">
 
@@ -37,110 +38,254 @@
 
     <!-- MAIN CONTENT -->
     <div class="flex-grow-1 p-4" style="background-color: #f4f6f9;">
+      <h2 class="mb-4 fw-bold">Add Student</h2>
+      <form action="" method="POST">
+        <div class="row g-3">
+          <!-- ========================== -->
+          <!-- COLUMN 1: STUDENT DATA -->
+          <!-- ========================== -->
+          <div class="col-12 col-xl-4">
+            <section class="student-card bg-white p-4 shadow" style="border-radius: 10px; height: 100%;">
+              <h4 class="section-title fw-bold mb-4">
+                <i class="fa-solid fa-user me-2" style="color: #ff682d;"></i>
+                Student
+              </h4>
 
-      <div class="d-flex justify-content-center align-items-center">
-        <form action="" method="POST" class="bg-white p-4 shadow needs-validation"
-          style="border-radius: 10px; width: 450px;">
-          <h3 class="mb-4 fw-bold">Add Student</h3>
-          <!-- Name -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Name</label>
-            <input type="text" name="form_name" class="form-control" placeholder="Enter student's name" required
-              autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-          </div>
-          <!-- DOB & Age -->
-          <div class="row mb-3">
-            <div class="col-6 form-group">
-              <label style="font-weight: 500; font-size: 15px;" class="mb-1">Date of Birth</label>
-              <input type="date" name="form_dob" class="form-control" required autocomplete="off"
-                style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-            </div>
-            <div class="col-6 form-group">
-              <label style="font-weight: 500; font-size: 15px;" class="mb-1">
-              Age
-            </label>
-            <input type="text" name="form_age" class="form-control" autocomplete="off" placeholder="Enter student's age"
-              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-            </div>
-          </div>
-          <!-- Level -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Level</label>
-            <select name="form_id_level" class="form-select" required
-              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-              <option value="" disabled selected>Select level</option>
-              {% for level in data_level %}
-              <option value="{{ level[0] }}">
-                {{ level[1] }} ({{ level[2] }})
-              </option>
-              {% endfor %}
-            </select>
-          </div>
-          <!-- Teacher -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Teacher</label>
-            <select name="form_id_teacher" class="form-select" required
-              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-              <option value="" disabled selected>Select teacher</option>
-              {% for teacher in data_teacher %}
-              <option value="{{teacher[0]}}">
-                {{teacher[1]}}
-              </option>
-              {% endfor %}
-            </select>
-          </div>
-          <!-- Class Type -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Class</label>
-            <select name="form_class_type" class="form-select" required
-              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-              <option value="" disabled selected>Select class</option>
-              <option value="weekday">Weekday Class</option>
-              <option value="weekend">Weekend Class</option>
-            </select>
-          </div>
-          <!-- Parent Name -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Parent</label>
-            <input type="text" name="form_parent_name" class="form-control" placeholder="Enter the parent's name"
-              required autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-          </div>
-          <!-- Parent Telp -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Phone Number</label>
-            <input type="tel" name="form_parent_telp" class="form-control" placeholder="Enter the parent's phone number"
-              autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-          </div>
-          <!-- Address -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Address</label>
-            <input type="tel" name="form_address" class="form-control" placeholder="Enter the address"
-              autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-          </div>
-          <!-- Join Date -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Join Date</label>
-            <input type="date" name="form_join_date" class="form-control" required autocomplete="off"
-              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-          </div>
-          <!-- Status -->
-          <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Status</label>
-            <select name="form_status" class="form-select" required
-              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
-              <option value="" disabled selected>Select student status</option>
-              <option value="Current Student">Current Student</option>
-              <option value="Waiting List">Waiting List</option>
-              <option value="Past Student">Past Student</option>
-            </select>
+              <!-- Name -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Name</label>
+                <input type="text" name="form_name" class="form-control" placeholder="Enter student's name" required
+                  autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- DOB & Age -->
+              <div class="row mb-3">
+                <div class="col-6 form-group">
+                  <label style="font-weight: 500; font-size: 15px;" class="mb-1">Date of Birth</label>
+                  <input type="date" name="form_dob" class="form-control" required autocomplete="off"
+                    style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                </div>
+                <div class="col-6 form-group">
+                  <label style="font-weight: 500; font-size: 15px;" class="mb-1">
+                    Age
+                  </label>
+                  <input type="text" name="form_age" class="form-control" autocomplete="off"
+                    placeholder="Enter student's age" required
+                    style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                </div>
+              </div>
+
+              <!-- Level -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Level</label>
+                <select name="form_id_level" class="form-select" required
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                  <option value="" disabled selected>Select level</option>
+                  {% for level in data_level %}
+                  <option value="{{ level[0] }}">
+                    {{ level[1] }} ({{ level[2] }})
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- Parent Name -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Parent Name</label>
+                <input type="text" name="form_parent_name" class="form-control" placeholder="Enter the parent's name"
+                  required autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Phone Number -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Phone Number</label>
+                <input type="tel" name="form_parent_telp" class="form-control"
+                  placeholder="Enter the parent's phone number" required autocomplete="off"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Address -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Address</label>
+                <input type="text" name="form_address" class="form-control" placeholder="Enter the address" required
+                  autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Join Date -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Join Date</label>
+                <input type="date" name="form_join_date" class="form-control" required autocomplete="off"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+              <!-- Status -->
+              <div class="form-group mb-2">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Status</label>
+                <select name="form_status" class="form-select" required
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                  <option value="" disabled selected>Select student status</option>
+                  <option value="Current Student">Current Student</option>
+                  <!-- <option value="Waiting List">Waiting List</option> -->
+                  <option value="Past Student">Past Student</option>
+                </select>
+              </div>
+            </section>
           </div>
 
-          <div>
-            <input type="submit" value="ADD STUDENT" class="btn btn-sm w-100 fw-bold"
-              style="border-radius: 5px; background-color: #ff682d; color: white;">
+          <!-- ========================== -->
+          <!-- COLUMN 2: STUDENT SCHEDULE (initial schedule effective from Join Date) -->
+          <!-- ========================== -->
+          <div class="col-12 col-xl-4">
+            <section class="student-card bg-white p-4 shadow" style="border-radius: 10px; height: 100%;">
+              <h4 class="section-title fw-bold mb-4">
+                <i class="fa-solid fa-calendar-days me-2" style="color: #ff682d;"></i>
+                Schedule
+              </h4>
+              <!-- Teacher -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Teacher</label>
+                <select name="form_schedule_id_teacher" class="form-select" required
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                  <option value="" disabled selected>Select teacher</option>
+                  {% for teacher in data_teacher %}
+                  <option value="{{teacher[0]}}">
+                    {{teacher[1]}}
+                  </option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <!-- Class Day -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Class Day</label>
+                <select name="form_class_day" class="form-select"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                  <option value="" disabled selected>Select day</option>
+                  <option value="MON">Monday</option>
+                  <option value="TUE">Tuesday</option>
+                  <option value="WED">Wednesday</option>
+                  <option value="THU">Thursday</option>
+                  <option value="FRI">Friday</option>
+                  <option value="SAT">Saturday</option>
+                </select>
+              </div>
+
+              <!-- Class Time -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Class Time</label>
+                <select name="form_class_time" class="form-select"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                  <option value="" disabled selected>Select class time</option>
+                  <option value="09:00-10:00">09:00 - 10:00</option>
+                  <option value="10:00-11:00">10:00 - 11:00</option>
+                  <option value="11:00-12:00">11:00 - 12:00</option>
+                  <option value="12:00-13:00">12:00 - 13:00</option>
+                  <option value="13:00-14:00">13:00 - 14:00</option>
+                  <option value="14:00-15:00">14:00 - 15:00</option>
+                  <option value="15:00-16:00">15:00 - 16:00</option>
+                  <option value="16:00-17:00">16:00 - 17:00</option>
+                </select>
+              </div>
+
+              <!-- Schedule Notes -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Notes</label>
+                <input type="tel" name="form_schedule_notes" class="form-control"
+                  placeholder="Enter schedule notes (optional)" autocomplete="off"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+            </section>
           </div>
-        </form>
-      </div>
+
+          <!-- ========================== -->
+          <!-- COLUMN 3: STUDENT PAYMENT -->
+          <!-- ========================== -->
+          <div class="col-12 col-xl-4">
+            <section class="student-card bg-white p-4 shadow" style="border-radius: 10px; height: 100%;">
+              <h4 class="section-title fw-bold mb-4">
+                <i class="fa-solid fa-money-bill me-2" style="color: #ff682d;"></i>
+                Payment
+              </h4>
+
+              <!-- Year -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Year</label>
+                <select name="form_payment_year" id="paymentYear" class="form-select"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;"></select>
+              </div>
+
+              <div id="paymentTermsGrid" class="row g-2 mb-3"></div>
+
+              <!-- Tuition Fee -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Tuition Fee</label>
+                <input type="text" id="tuitionFee" name="form_tuition_fee" class="form-control" autocomplete="off"
+                  placeholder="Enter tuition fee"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Registration Fee -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Registration Fee</label>
+                <select id="regFee" name="form_registration_fee" class="form-select"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+                  <option disabled selected>Select option</option>
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                  <option value="free">Free</option>
+                </select>
+              </div>
+
+              <!-- Registration Amount (hidden unless Yes) -->
+              <div class="form-group mb-3" id="regFeeAmountContainer" style="display: none;">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Registration Amount</label>
+                <input type="text" id="regFeeAmount" name="form_registration_amount" class="form-control"
+                  placeholder="Enter registration amount"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Discount Name -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Discount Name</label>
+                <input type="text" name="form_discount_type" id="discountType" class="form-control"
+                  placeholder="Enter discount name (e.g. Sibling Discount)"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Discount Amount (dynamic) -->
+              <div class="mb-3" id="discountAmountContainer" style="display: none;">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Discount Amount</label>
+                <input type="text" id="discountFee" name="form_discount_fee" class="form-control" value="0"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Payment Date -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1">Payment Date</label>
+                <input type="date" name="form_payment_date" id="paymentDate" class="form-control" autocomplete="off"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <!-- Total -->
+              <div class="form-group mb-3">
+                <label style="font-weight: 500; font-size: 15px;" class="mb-1 fw-bold">Total Payment</label>
+                <input type="text" id="totalPayment" name="form_total_payment" class="form-control" readonly
+                  placeholder="Calculated total"
+                  style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px; background-color: #f1f1f1;">
+              </div>
+
+              <!-- Payment Summary -->
+              <div id="paymentSummaryBox" class="mb-1 p-3 bg-light rounded" style="font-size: 13px; line-height: 1.4;">
+                <b>Payment Summary</b><br>Enter payment details to see the summary.
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center mt-4 mb-2">
+          <button type="submit" class="btn fw-bold px-5" style="border-radius: 5px; background-color: #ff682d; color: white; width: 70%;">ADD STUDENT</button>
+        </div>
+</form>
+
+
     </div>
 
   </div>
@@ -174,6 +319,189 @@
 
     dobInput.addEventListener('input', calculateAge);
     calculateAge();
+  </script>
+
+  <script>
+    // ============ PAYMENT YEAR DROPDOWN ============
+    const paymentYearSelect = document.getElementById("paymentYear");
+    const paymentTermsGrid = document.getElementById("paymentTermsGrid");
+    const currentPaymentYear = new Date().getFullYear();
+
+    function renderPaymentYears(centerYear) {
+      const previousValue = paymentYearSelect.value;
+      paymentYearSelect.innerHTML = "";
+      [centerYear - 1, centerYear, centerYear + 1].forEach(year => {
+        const option = document.createElement("option");
+        option.value = year;
+        option.textContent = year;
+        paymentYearSelect.appendChild(option);
+      });
+      if ([centerYear - 1, centerYear, centerYear + 1].includes(Number(previousValue))) {
+        paymentYearSelect.value = previousValue;
+      } else {
+        paymentYearSelect.value = String(centerYear);
+      }
+      renderPaymentTermCheckboxes(parseInt(paymentYearSelect.value, 10));
+    }
+
+    function renderPaymentTermCheckboxes(centerYear) {
+      paymentTermsGrid.innerHTML = "";
+      [centerYear, centerYear + 1].forEach(year => {
+        const column = document.createElement("div");
+        column.className = "col-6";
+
+        const yearHeader = document.createElement("div");
+        yearHeader.textContent = year;
+        yearHeader.style.fontWeight = "bold";
+        yearHeader.style.fontSize = "14px";
+        yearHeader.style.marginBottom = "6px";
+        column.appendChild(yearHeader);
+
+        [1, 2, 3, 4].forEach(term => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "form-check mb-1";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "form-check-input";
+          checkbox.name = "form_payment_terms";
+          checkbox.value = `${year}-${term}`;
+          checkbox.id = `payment_term_${year}-${term}`;
+
+          const label = document.createElement("label");
+          label.className = "form-check-label";
+          label.htmlFor = checkbox.id;
+          label.textContent = `Term ${term}`;
+          label.style.fontSize = "14px";
+
+          wrapper.appendChild(checkbox);
+          wrapper.appendChild(label);
+          column.appendChild(wrapper);
+        });
+        paymentTermsGrid.appendChild(column);
+      });
+    }
+    renderPaymentYears(currentPaymentYear);
+    paymentYearSelect.addEventListener("change", function () {
+      renderPaymentTermCheckboxes(parseInt(this.value, 10));
+    });
+
+    // ============ PAYMENT ELEMENTS ============
+    const tuitionFee = document.getElementById("tuitionFee");
+    const regFee = document.getElementById("regFee");
+    const regFeeAmount = document.getElementById("regFeeAmount");
+    const regFeeContainer = document.getElementById("regFeeAmountContainer");
+    const discountType = document.getElementById("discountType");
+    const discountFee = document.getElementById("discountFee");
+    const discountContainer = document.getElementById("discountAmountContainer");
+    const totalPayment = document.getElementById("totalPayment");
+    const summaryBox = document.getElementById("paymentSummaryBox");
+
+    function getPaymentNumber(value) {
+      return parseInt(String(value || "").replace(/[^0-9]/g, ""), 10) || 0;
+    }
+
+    function formatPaymentRupiah(value) {
+      const number = getPaymentNumber(value);
+      return number ? "Rp " + number.toLocaleString("en-US") : "";
+    }
+
+    function calculatePaymentTotal() {
+      const tuition = getPaymentNumber(tuitionFee.value);
+      const registration = regFee.value === "yes" ? getPaymentNumber(regFeeAmount.value) : 0;
+      const discount = discountType.value.trim() ? getPaymentNumber(discountFee.value) : 0;
+      const total = Math.max(0, tuition + registration - discount);
+
+      totalPayment.value = "Rp " + total.toLocaleString("id-ID");
+
+      let summary = "<b>Payment Summary</b><br>";
+      summary += "Tuition: Rp " + tuition.toLocaleString("id-ID") + "<br>";
+      if (regFee.value === "yes") {
+        summary += "Registration: Rp " + registration.toLocaleString("id-ID") + "<br>";
+      } else if (regFee.value === "free") {
+        summary += "Registration: FREE<br>";
+      }
+      if (discountType.value.trim()) {
+        summary += "Discount (" + discountType.value.trim() + "): -Rp " + discount.toLocaleString("id-ID") + "<br>";
+      }
+      summary += "<hr><b>Total: Rp " + total.toLocaleString("id-ID") + "</b>";
+      summaryBox.innerHTML = summary;
+    }
+
+    function formatPaymentInput(input) {
+      input.value = formatPaymentRupiah(input.value);
+      calculatePaymentTotal();
+    }
+
+    // Registration amount appears only when Yes is selected.
+    regFee.addEventListener("change", function () {
+      if (this.value === "yes") {
+        regFeeContainer.style.display = "block";
+      } else {
+        regFeeContainer.style.display = "none";
+        regFeeAmount.value = "";
+      }
+      calculatePaymentTotal();
+    });
+
+    // Discount amount appears only after a discount name is entered.
+    discountType.addEventListener("input", function () {
+      if (this.value.trim() !== "") {
+        discountContainer.style.display = "block";
+      } else {
+        discountContainer.style.display = "none";
+        discountFee.value = "0";
+      }
+      calculatePaymentTotal();
+    });
+
+    [tuitionFee, regFeeAmount].forEach(input => {
+      input.addEventListener("input", () => formatPaymentInput(input));
+    });
+    discountFee.addEventListener("input", () => formatPaymentInput(discountFee));
+
+    calculatePaymentTotal();
+  </script>
+
+  <script>
+    // Class day/time remain optional together, but if one is selected, require both
+    // using the browser's native validation warning.
+    const classDaySelect = document.querySelector('select[name="form_class_day"]');
+    const classTimeSelect = document.querySelector('select[name="form_class_time"]');
+    function updateScheduleRequirements() {
+      const scheduleStarted = Boolean(classDaySelect.value || classTimeSelect.value);
+      classDaySelect.required = scheduleStarted;
+      classTimeSelect.required = scheduleStarted;
+    }
+    classDaySelect.addEventListener('change', updateScheduleRequirements);
+    classTimeSelect.addEventListener('change', updateScheduleRequirements);
+    updateScheduleRequirements();
+  </script>
+
+  <script>
+    // Payment is optional. Once any payment detail is entered, require Year, Term, and Payment Date.
+    const paymentDateInput = document.getElementById('paymentDate');
+    function selectedPaymentTerms() {
+      return Array.from(document.querySelectorAll('input[name="form_payment_terms"]:checked')).map(cb => cb.value);
+    }
+    function paymentSectionStarted() {
+      return Boolean(tuitionFee.value.trim() || (regFee.value === 'yes' && regFeeAmount.value.trim()) || discountType.value.trim() || paymentDateInput.value);
+    }
+    function updatePaymentRequirements() {
+      const started = paymentSectionStarted();
+      paymentYearSelect.required = started;
+      paymentDateInput.required = started;
+      const termCheckboxes = document.querySelectorAll('input[name="form_payment_terms"]');
+      termCheckboxes.forEach((cb, index) => cb.required = started && selectedPaymentTerms().length === 0 && index === 0);
+    }
+    [tuitionFee, regFee, regFeeAmount, discountType, paymentDateInput].forEach(el => {
+      el.addEventListener('input', updatePaymentRequirements);
+      el.addEventListener('change', updatePaymentRequirements);
+    });
+    document.addEventListener('change', function (event) {
+      if (event.target.name === 'form_payment_terms') updatePaymentRequirements();
+    });
+    updatePaymentRequirements();
   </script>
 
 </body>

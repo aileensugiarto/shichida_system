@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&family=Quicksand:wght@300..700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- Lexend -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap" rel="stylesheet">
+  <title>Edit Student</title>
+  <style>
+    body {
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+
+<body style="font-family: Quicksand;">
+
+  <!-- TOP NAVBAR -->
+  {% include 'admin/components/top_navbar.html' %}
+
+  <div class="d-flex">
+
+    <!-- SIDEBAR -->
+    {% include 'admin/components/sidebar.html' %}
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-grow-1 p-4" style="background-color: #f4f6f9;">
+
+      <div class="d-flex justify-content-center align-items-center">
+        <form action="/process_edit_student" method="POST" class="bg-white p-4 shadow needs-validation"
+          style="border-radius: 10px; width: 450px;">
+          <h3 class="mb-4 fw-bold">Edit Student</h3>
+
+          <input type="hidden" name="form_id_student" class="form-control" value="{{data_student[0]}}">
+
+          <!-- PERIOD -->
+          <div class="form-group mb-3 p-3 rounded-3"
+            style="background-color: #fff8e1; border-left: 5px solid #ff9800;">
+            <label style="font-weight: bold;" class="mb-2">Period</label>
+            <div class="row g-2">
+              <!-- Year -->
+              <div class="col-4">
+                <select name="form_year" id="yearSelect" class="form-select fw-bold"
+                  style="height: auto; border-radius: 8px; font-size: 14px;" required>
+                </select>
+              </div>
+
+              <!-- Term -->
+              <div class="col-4">
+                <select name="form_term" id="termSelect" class="form-select fw-bold"
+                  style="height: auto; border-radius: 8px; font-size: 14px;" required>
+                  <option value="1">Term 1</option>
+                  <option value="2">Term 2</option>
+                  <option value="3">Term 3</option>
+                  <option value="4">Term 4</option>
+                </select>
+              </div>
+
+              <!-- Month -->
+              <div class="col-4">
+                <select name="form_month" id="monthSelect" class="form-select fw-bold"
+                  style="height: auto; border-radius: 8px; font-size: 14px;" required>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Name -->
+          <div class="form-group mb-3">
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Name</label>
+            <input type="text" name="form_name" class="form-control" placeholder="Enter student's name" required
+              value="{{data_student[1]}}" autocomplete="off"
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+          </div>
+
+          <!-- Date of Birth -->
+          <div class="row mb-3">
+            <div class="col-6 form-group">
+              <label style="font-weight: 500; font-size: 15px;" class="mb-1">Date of Birth</label>
+              <input type="date" name="form_dob" class="form-control" required value="{{data_student[2]}}"
+                autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+            </div>
+
+            <div class="col-6 form-group">
+              <label style="font-weight: 500; font-size: 15px;" class="mb-1">Age</label>
+              <input type="text" name="form_age" class="form-control" id="age"
+                style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+            </div>
+          </div>
+
+          <!-- Level -->
+          <div class="form-group mb-3">
+            <label class="mb-1" style="font-weight: 500; font-size: 15px;">Level</label>
+            <select name="form_id_level" class="form-select" required
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              <option value="" disabled>Select level</option>
+              {% for level in data_level %}
+              <option value="{{ level[0] }}" data-age-range="{{ level[2] }}"
+                {% if level[0]|string == period_level_id|string %}selected{% endif %}>
+                {{ level[1] }} ({{ level[2] }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Teacher -->
+          <div class="form-group mb-3">
+            <label class="mb-1" style="font-weight: 500; font-size: 15px;">Teacher</label>
+            <select name="form_id_teacher" class="form-select" required
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              <option value="" disabled>Select teacher</option>
+              {% for teacher in data_teacher %}
+              <option value="{{ teacher[0] }}" {% if teacher[0] == period_teacher_id %}selected{% endif %}>
+                {{ teacher[1] }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Class -->
+          <div class="form-group mb-3">
+            <label class="mb-1" style="font-weight: 500; font-size: 15px;">
+              Class
+            </label>
+            <select name="form_class_type" class="form-select" required
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              <option value="weekday" {% if period_class_type == "weekday" %}selected{% endif %}>
+                Weekday Class
+              </option>
+              <option value="weekend" {% if period_class_type == "weekend" %}selected{% endif %}>
+                Weekend Class
+              </option>
+            </select>
+          </div>
+
+          <!-- Parent Name -->
+          <div class="form-group mb-3">
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Parent</label>
+            <input type="text" name="form_parent_name" class="form-control" placeholder="Enter the parent's name"
+              required value="{{data_student[5]}}" autocomplete="off"
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+          </div>
+
+          <!-- Parent Telp -->
+          <div class="form-group mb-3">
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Phone Number</label>
+            <input type="text" name="form_parent_telp" class="form-control"
+              placeholder="Enter the parent's phone number" value="{{data_student[6]}}" autocomplete="off"
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+          </div>
+
+          <!-- Address -->
+          <div class="form-group mb-3">
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Address</label>
+            <input type="text" name="form_address" class="form-control" placeholder="Enter the address"
+              value="{{data_student[7]}}" autocomplete="off"
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+          </div>
+
+          <!-- Join Date -->
+          <div class="form-group mb-3">
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Join Date</label>
+            <input type="date" name="form_join_date" class="form-control" required value="{{data_student[4]}}"
+              autocomplete="off" style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+          </div>
+
+          <!-- Status (PER PERIOD) -->
+          <div class="form-group mb-3">
+            <label class="mb-1" style="font-weight: 500; font-size: 15px;">Status</label>
+            <select name="form_status" class="form-select" required
+              style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
+              <option value="Current Student" {% if period_status == "Current Student" %}selected{% endif %}>
+                Current Student
+              </option>
+              <option value="Waiting List" {% if period_status == "Waiting List" %}selected{% endif %}>
+                Waiting List
+              </option>
+              <option value="Past Student" {% if period_status == "Past Student" %}selected{% endif %}>
+                Past Student
+              </option>
+            </select>
+          </div>
+          <div>
+            <input type="submit" value="EDIT STUDENT" class="btn btn-sm w-100 fw-bold"
+              style="border-radius: 5px; background-color: #ffd555;">
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+
+  // ===== AGE CALCULATION =====
+  const dobInput = document.querySelector('input[name="form_dob"]');
+  const ageInput = document.querySelector('input[name="form_age"]');
+
+  function calculateAge() {
+    if (!dobInput.value) {
+      ageInput.value = '';
+      return;
+    }
+
+    const dob = new Date(dobInput.value);
+    const today = new Date();
+
+    let years = today.getFullYear() - dob.getFullYear();
+    let months = today.getMonth() - dob.getMonth();
+
+    if (today.getDate() < dob.getDate()) months--;
+    if (months < 0) {
+      years--;
+      months += 12;
+    }
+
+    ageInput.value = `${years}.${months.toString().padStart(2, '0')}`;
+  }
+
+  dobInput.addEventListener('input', calculateAge);
+  calculateAge();
+
+  // ===== PERIOD: YEAR, TERM, MONTH =====
+  const yearSelect = document.getElementById('yearSelect');
+  const termSelect = document.getElementById('termSelect');
+  const monthSelect = document.getElementById('monthSelect');
+
+  // Selected values from Flask
+  let selectedYear = {{ selected_year | default(2026) }};
+  let selectedTerm = {{ selected_term | default(1) }};
+  let selectedMonth = {{ selected_month | default(0) }};
+
+  // --- Dynamic Year Dropdown ---
+  function updateYearOptions(centerYear) {
+    yearSelect.innerHTML = '';
+    for (let y = centerYear - 1; y <= centerYear + 1; y++) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y;
+      if (y === centerYear) opt.selected = true;
+      yearSelect.appendChild(opt);
+    }
+  }
+  updateYearOptions(selectedYear);
+
+  yearSelect.addEventListener('change', function () {
+    selectedYear = parseInt(this.value);
+    updateYearOptions(selectedYear);
+  });
+
+  // --- Term Months Mapping ---
+  const termMonths = {
+    1: [{value:1,label:"January"}, {value:2,label:"February"}, {value:3,label:"March"}],
+    2: [{value:4,label:"April"}, {value:5,label:"May"}, {value:6,label:"June"}],
+    3: [{value:7,label:"July"}, {value:8,label:"August"}, {value:9,label:"September"}],
+    4: [{value:10,label:"October"}, {value:11,label:"November"}, {value:12,label:"December"}]
+  };
+
+  // --- Populate Month Dropdown ---
+  function updateMonths(term) {
+    monthSelect.innerHTML = '';
+    termMonths[term].forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.value;
+      opt.textContent = m.label;
+      if (m.value === selectedMonth) opt.selected = true;
+      monthSelect.appendChild(opt);
+    });
+  }
+
+  // Initialize Term & Month
+  termSelect.value = selectedTerm;  // preselect saved term
+  updateMonths(selectedTerm);       // populate months for that term
+
+  // Update month when term changes
+  termSelect.addEventListener('change', function() {
+    selectedTerm = parseInt(this.value);
+    // default to first month of new term when changing term
+    selectedMonth = termMonths[selectedTerm][0].value;
+    updateMonths(selectedTerm);
+  });
+</script>
+
+</body>
+
+</html>

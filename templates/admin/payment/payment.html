@@ -273,7 +273,7 @@
               <th>Registration</th>
               <th>Discount</th>
               <!-- <th>Discount Fee</th> -->
-              <th>Method</th>
+              <!-- <th>Method</th> -->
               <th>Date</th>
               <th>Total</th>
               <th>Action</th>
@@ -290,7 +290,12 @@
               <!-- Term -->
               <td>
                 {% for t in row[2].split(',') %}
-                <span class="badge bg-info" style="font-size: 11px;">Term {{ t }}</span>
+                {% if '-' in t %}
+                  {% set term_year, term_num = t.split('-', 1) %}
+                  <span class="badge bg-info payment-term" data-term-year="{{ term_year }}" data-term-number="{{ term_num }}" style="font-size: 11px;">{{ term_year }} - Term {{ term_num }}</span>
+                {% else %}
+                  <span class="badge bg-info payment-term" data-term-year="{{ row[3] }}" data-term-number="{{ t }}" style="font-size: 11px;">{{ row[3] }} - Term {{ t }}</span>
+                {% endif %}
                 {% endfor %}
               </td>
 
@@ -302,7 +307,7 @@
               </td>
 
               <!-- Tuition -->
-              <td>Rp {{ "{:,.0f}".format(row[9]) }}</td>
+              <td>Rp {{ "{:,.0f}".format(row[8]).replace(',', '.') }}</td>
 
               <!-- Registration -->
               <td>
@@ -318,9 +323,9 @@
                   {% endif %}
                 </span>
 
-                {% if row[4] == 'yes' and row[11] %}
+                {% if row[4] == 'yes' and row[10] %}
                 <div style="font-size: 13px; margin-top: 4px;">
-                  (Rp {{ "{:,}".format(row[11]) }})
+                  (Rp {{ "{:,}".format(row[10]).replace(',', '.') }})
                 </div>
                 {% endif %}
               </td>
@@ -332,7 +337,7 @@
 
                 {% if row[6] and row[6] > 0 %}
                 <div style="font-size: 13px; margin-top: 4px;">
-                  (Rp {{ "{:,}".format(row[6]) }})
+                  (Rp {{ "{:,}".format(row[6]).replace(',', '.') }})
                 </div>
                 {% endif %}
 
@@ -342,14 +347,16 @@
               </td>
 
               <!-- Method -->
-              <td>{{ row[7] }}</td>
+              <!-- <td>{{ row[7] }}</td> -->
 
               <!-- Date -->
-              <td>{{ row[8] }}</td>
+              <td>
+                {{ row[7][:10].split('-')[2] }}-{{ ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][row[7][5:7]|int - 1] }}-{{ row[7][:4][2:] }}
+              </td>
 
               <!-- Total -->
               <td class="fw-bold">
-                Rp {{ "{:,}".format(row[10] or 0) }}
+                Rp {{ "{:,}".format(row[9] or 0).replace(',', '.') }}
               </td>
 
               <!-- Action -->
@@ -487,14 +494,16 @@
         const rows = document.querySelectorAll("tbody tr");
 
         rows.forEach(row => {
-          const rowYear = row.cells[0].textContent.trim();
+          const paymentYear = row.cells[0].textContent.trim();
           const name = row.cells[2].textContent.toLowerCase().trim();
 
-          // ===== TERM FIX (read from badges properly) =====
-          const termBadges = row.cells[1].querySelectorAll(".badge");
-          const rowTerms = Array.from(termBadges).map(b =>
-            b.textContent.replace(/\D/g, "")
-          );
+          // Read the year and term separately from the badges (supports cross-year payments).
+          const termBadges = row.cells[1].querySelectorAll(".payment-term");
+          const rowTermTokens = Array.from(termBadges).map(b => `${b.dataset.termYear}-${b.dataset.termNumber}`);
+          // Legacy badges without data attributes are interpreted using the payment's year.
+          if (!rowTermTokens.length) {
+            rowTermTokens.push(...Array.from(row.cells[1].querySelectorAll(".badge")).map(b => `${paymentYear}-${b.textContent.replace(/\D/g, "")}`));
+          }
 
           // ===== REGISTRATION FIX (only badge text) =====
           const badge = row.cells[4].querySelector("span");
@@ -504,12 +513,12 @@
           let match = true;
 
           // YEAR
-          if (year && rowYear !== year) {
+          if (year && !rowTermTokens.some(token => token.startsWith(`${year}-`))) {
             match = false;
           }
 
-          // TERM
-          if (term && !rowTerms.includes(term)) {
+          // TERM: any covered year may match the selected term number.
+          if (term && !rowTermTokens.some(token => token.endsWith(`-${term}`))) {
             match = false;
           }
 

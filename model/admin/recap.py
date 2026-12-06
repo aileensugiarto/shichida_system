@@ -2,7 +2,7 @@ from flask import Flask, render_template, redirect, url_for, request, flash, ses
 import os
 from datetime import date
 from db import mysql
-from model.admin.student import get_effective_student_period, get_term_from_month
+from model.admin.student_ori import get_effective_student_period, get_term_from_month
 
 # RECAP
 def model_recap():
