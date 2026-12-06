@@ -222,7 +222,7 @@
     }
 
     .telp-box {
-      max-width: 80px;
+      max-width: 100px;
       height: 24px;
       overflow-x: auto;
       overflow-y: hidden;
@@ -281,54 +281,6 @@
       text-align: center;
     }
 
-    .name-box::-webkit-scrollbar,
-    .address-box::-webkit-scrollbar,
-    .parent-box::-webkit-scrollbar,
-    .teacher-box::-webkit-scrollbar,
-    .dob-box::-webkit-scrollbar,
-    .schedule-box::-webkit-scrollbar,
-    .telp-box::-webkit-scrollbar,
-    .join-date-box::-webkit-scrollbar {
-      height: 3px;
-      display: block;
-    }
-
-    .name-box::-webkit-scrollbar-thumb,
-    .address-box::-webkit-scrollbar-thumb,
-    .parent-box::-webkit-scrollbar-thumb,
-    .teacher-box::-webkit-scrollbar-thumb,
-    .dob-box::-webkit-scrollbar-thumb,
-    .schedule-box::-webkit-scrollbar-thumb
-    .telp-box::-webkit-scrollbar-thumb,
-    .join-date-box::-webkit-scrollbar-thumb {
-      background: #c1c1c1 !important;
-      border-radius: 10px;
-    }
-
-    .name-box::-webkit-scrollbar-thumb:hover,
-    .address-box::-webkit-scrollbar-thumb:hover,
-    .parent-box::-webkit-scrollbar-thumb:hover,
-    .teacher-box::-webkit-scrollbar-thumb:hover,
-    .dob-box::-webkit-scrollbar-thumb:hover,
-    .schedule-box::-webkit-scrollbar-thumb:hover,
-    .telp-box::-webkit-scrollbar-thumb:hover,
-    .join-date-box::-webkit-scrollbar-thumb:hover {
-      background: #999;
-    }
-
-    /* ALWAYS SHOW HORIZONTAL SCROLLBARS */
-    .name-box,
-    .teacher-box,
-    .parent-box,
-    .telp-box,
-    .address-box,
-    .dob-box,
-    .join-date-box,
-    .schedule-box {
-        overflow-x: scroll !important;
-        overflow-y: hidden !important;
-    }
-
     /* Scrollbar appearance */
     .name-box::-webkit-scrollbar,
     .teacher-box::-webkit-scrollbar,
@@ -339,7 +291,6 @@
     .join-date-box::-webkit-scrollbar,
     .schedule-box::-webkit-scrollbar {
         height: 3px;
-        display: block;
     }
 
     .name-box::-webkit-scrollbar-thumb,
@@ -352,6 +303,17 @@
     .schedule-box::-webkit-scrollbar-thumb {
         background-color: #c1c1c1;
         border-radius: 10px;
+    }
+
+    .name-box::-webkit-scrollbar-thumb:hover,
+    .teacher-box::-webkit-scrollbar-thumb:hover,
+    .parent-box::-webkit-scrollbar-thumb:hover,
+    .telp-box::-webkit-scrollbar-thumb:hover,
+    .address-box::-webkit-scrollbar-thumb:hover,
+    .dob-box::-webkit-scrollbar-thumb:hover,
+    .join-date-box::-webkit-scrollbar-thumb:hover,
+    .schedule-box::-webkit-scrollbar-thumb:hover {
+        background-color: #999;
     }
   </style>
 </head>
