@@ -203,7 +203,7 @@
             }
         }
 
-        .name-box {
+        .name-box, .teacher-box {
             max-width: auto;
             height: 24px;
             overflow-x: auto;
@@ -214,21 +214,24 @@
             text-align: center;
         }
 
-        .name-box span {
+        .name-box, .teacher-box span {
             display: inline-block;
             min-width: 100%;
         }
 
-        .name-box::-webkit-scrollbar {
+        .name-box::-webkit-scrollbar,
+        .teacher-box::-webkit-scrollbar {
             height: 3px;
         }
 
-        .name-box::-webkit-scrollbar-thumb {
+        .name-box::-webkit-scrollbar-thumb,
+        .teacher-box::-webkit-scrollbar-thumb {
             background-color: #c1c1c1;
             border-radius: 10px;
         }
 
-        .name-box::-webkit-scrollbar-thumb:hover {
+        .name-box::-webkit-scrollbar-thumb:hover,
+        .teacher-box::-webkit-scrollbar-thumb:hover {
             background-color: #999;
         }
     </style>
@@ -320,7 +323,11 @@
                                 <td class="text-center">{{ student.dob }}</td>
                                 <td class="text-center">{{ student.age }}</td>
                                 <td>{{ student.class_schedule }}</td>
-                                <td>{{ student.teacher }}</td>
+                                <td>
+                                    <div class="teacher-box">
+                                        <span>{{student.teacher}}</span>
+                                    </div>
+                                </td>
                                 <td class="text-money">{% if student.fee %}Rp
                                     {{ "{:,.0f}".format(student.fee).replace(',', '.') }}{% else %}{% endif %}</td>
                                 <td class="text-money">{% if student.registration_fee %}Rp
