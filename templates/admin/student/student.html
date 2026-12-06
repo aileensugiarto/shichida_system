@@ -237,17 +237,30 @@
       text-align: center;
     }
 
+    .dob-box {
+      max-width: auto;
+      height: 24px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      padding: 2px 6px;
+      margin: auto;
+      text-align: center;
+    }
+
     .name-box::-webkit-scrollbar,
     .address-box::-webkit-scrollbar,
     .parent-box::-webkit-scrollbar,
-    .teacher-box::-webkit-scrollbar {
+    .teacher-box::-webkit-scrollbar,
+    .dob-box::-webkit-scrollbar {
       height: 3px;
     }
 
     .name-box::-webkit-scrollbar-thumb,
     .address-box::-webkit-scrollbar-thumb,
     .parent-box::-webkit-scrollbar-thumb,
-    .teacher-box::-webkit-scrollbar-thumb {
+    .teacher-box::-webkit-scrollbar-thumb,
+    .dob-box::-webkit-scrollbar-thumb {
       background: #c1c1c1;
       border-radius: 10px;
     }
@@ -255,7 +268,8 @@
     .name-box::-webkit-scrollbar-thumb:hover,
     .address-box::-webkit-scrollbar-thumb:hover,
     .parent-box::-webkit-scrollbar-thumb:hover,
-    .teacher-box::-webkit-scrollbar-thumb:hover {
+    .teacher-box::-webkit-scrollbar-thumb:hover,
+    .dob-box::-webkit-scrollbar-thumb:hover {
       background: #999;
     }
   </style>
@@ -473,7 +487,11 @@
                   <span>{{ s.name }}</span>
                 </div>
               </td>
-              <td>{{ s.dob }}</td>
+              <td>
+                <div class="dob-box">
+                  <span>{{s.dob}}</span>
+                </div>
+              </td>
               <td>{{ s.age }}</td>
               <td>{{ s.level }}</td>
               <td>
