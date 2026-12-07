@@ -18,6 +18,7 @@ from reportlab.platypus import (
     Spacer
 )
 from reportlab.lib.units import mm
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
 
 TERM_FIRST_MONTH = {
@@ -705,25 +706,75 @@ def model_student_report_pdf():
         "Note"
     ]
 
-    # Column widths for landscape A4.
+    # Available width for the table on landscape A4.
     available_width = landscape(A4)[0] - (24 * mm)
 
-    proportions = [
-            0.035,
-            0.145,
-            0.075,
-            0.045,
-            0.165,
-            0.105,
-            0.105,
-            0.115,
-            0.210
+    # Estimate each column from its actual contents instead of using
+    # fixed proportions. This keeps short Notes columns compact and gives
+    # long teacher names enough room to remain on one line where possible.
+    def calculate_column_widths(students):
+        font_name = "Helvetica"
+        font_size = 7.5
+        horizontal_padding = 10  # points: left + right cell padding
+
+        column_values = [
+            [str(student.get("no", "")) for student in students],
+            [str(student.get("name", "")) for student in students],
+            [str(student.get("dob", "")) for student in students],
+            [str(student.get("age", "")) for student in students],
+            [str(student.get("class_schedule", "")) for student in students],
+            [str(student.get("teacher", "")) for student in students],
+            [_format_rupiah(student.get("fee", 0)) for student in students],
+            [
+                _format_rupiah(student.get("registration_fee"))
+                if student.get("registration_fee") else ""
+                for student in students
+            ],
+            [str(student.get("notes", "")) for student in students],
         ]
 
-    column_widths = [
-        available_width * proportion
-        for proportion in proportions
-    ]
+        # Include the header when measuring each column.
+        column_values = [
+            [headers[index]] + values
+            for index, values in enumerate(column_values)
+        ]
+
+        min_widths = [
+            22,  # No
+            48,  # Name
+            42,  # DOB
+            28,  # Age
+            48,  # Class
+            45,  # Teacher
+            48,  # Fee
+            55,  # Registration
+            24,  # Notes
+        ]
+
+        widths = []
+        for index, values in enumerate(column_values):
+            measured = max(
+                stringWidth(str(value), font_name, font_size)
+                for value in values
+            )
+            widths.append(max(min_widths[index], measured + horizontal_padding))
+
+        total_width = sum(widths)
+
+        # If unusually long content makes the table wider than the page,
+        # shrink proportionally. Paragraphs will wrap only when a value
+        # genuinely cannot fit within the available landscape page width.
+        if total_width > available_width:
+            scale = available_width / total_width
+            widths = [width * scale for width in widths]
+        else:
+            # Use remaining space mainly for Name/Class/Teacher, not Notes.
+            remaining = available_width - total_width
+            widths[1] += remaining * 0.40
+            widths[4] += remaining * 0.30
+            widths[5] += remaining * 0.30
+
+        return widths
 
     def make_cell(value, align="left"):
         value = str(value or "")
@@ -797,6 +848,8 @@ def model_student_report_pdf():
             ]
 
             table_data.append(empty_row)
+
+        column_widths = calculate_column_widths(students)
 
         student_table = Table(
             table_data,
