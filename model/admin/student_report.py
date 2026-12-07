@@ -715,7 +715,7 @@ def model_student_report_pdf():
     def calculate_column_widths(students):
         font_name = "Helvetica"
         font_size = 7.5
-        horizontal_padding = 10  # points: left + right cell padding
+        horizontal_padding = 14  # points: comfortable left + right cell padding
 
         column_values = [
             [str(student.get("no", "")) for student in students],
@@ -740,15 +740,15 @@ def model_student_report_pdf():
         ]
 
         min_widths = [
-            22,  # No
-            48,  # Name
-            42,  # DOB
-            28,  # Age
-            48,  # Class
-            45,  # Teacher
-            48,  # Fee
-            55,  # Registration
-            24,  # Notes
+            26,  # No
+            58,  # Name
+            48,  # DOB
+            32,  # Age
+            58,  # Class
+            52,  # Teacher
+            70,  # Fee
+            78,  # Registration
+            48,  # Notes
         ]
 
         widths = []
@@ -768,11 +768,25 @@ def model_student_report_pdf():
             scale = available_width / total_width
             widths = [width * scale for width in widths]
         else:
-            # Use remaining space mainly for Name/Class/Teacher, not Notes.
+            # Keep Class and Teacher close to their actual text widths.
+            # Give useful breathing room to the financial and Notes columns,
+            # while assigning the largest share of spare space to Name.
             remaining = available_width - total_width
-            widths[1] += remaining * 0.40
-            widths[4] += remaining * 0.30
-            widths[5] += remaining * 0.30
+            extra_space_weights = [
+                0.01,  # No
+                0.30,  # Name
+                0.02,  # DOB
+                0.01,  # Age
+                0.08,  # Class
+                0.08,  # Teacher
+                0.18,  # Fee
+                0.18,  # Registration
+                0.14,  # Notes
+            ]
+            widths = [
+                width + remaining * weight
+                for width, weight in zip(widths, extra_space_weights)
+            ]
 
         return widths
 
@@ -878,8 +892,8 @@ def model_student_report_pdf():
 
             # Spacing.
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
             ("TOPPADDING", (0, 0), (-1, -1), 5),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
 
