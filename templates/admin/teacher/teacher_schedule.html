@@ -389,6 +389,9 @@
                         {% if student.age %}
                         ({{ student.age }})
                         {% endif %}
+                        {% if student.is_replacement %}
+                        <span class="badge bg-warning text-dark ms-1">Replacement</span>
+                        {% endif %}
                       </span>
                     </div>
                   </td>

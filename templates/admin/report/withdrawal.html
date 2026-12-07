@@ -255,6 +255,14 @@
                     </button>
                 </div>
 
+                <div class="col-auto">
+                    <a href="{{ url_for('withdrawal_report_pdf', year=report_year, month=report_month_num) }}"
+                        class="btn btn-danger" style="font-size: 14px; font-weight: 500;">
+                        <i class="fa-solid fa-file-pdf me-2"></i>
+                        Download PDF
+                    </a>
+                </div>
+
             </form>
 
             <!-- PERIOD HEADER -->

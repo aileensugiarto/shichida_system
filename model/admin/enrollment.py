@@ -1,8 +1,20 @@
-
-from flask import render_template, request, session
+from flask import render_template, request, session, send_file
 from db import mysql
 from datetime import date, datetime
 import calendar
+import io
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_LEFT, TA_CENTER
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Table,
+    TableStyle,
+    Paragraph
+)
 
 
 # =========================================================
@@ -59,10 +71,10 @@ def _normalize_status(value):
 
 
 # =========================================================
-# ENROLLMENT REPORT
+# SHARED ENROLLMENT REPORT DATA
 # =========================================================
 
-def model_enrollment_report():
+def _build_enrollment_report_data():
 
     today = date.today()
 
@@ -298,21 +310,298 @@ def model_enrollment_report():
         for index, row in enumerate(enrollment_rows, start=1):
             row["no"] = index
 
-        # -------------------------------------------------
-        # RENDER REPORT
-        # -------------------------------------------------
-
-        return render_template(
-            "admin/report/enrollment.html",
-            enrollment_rows=enrollment_rows,
-            branch_name=branch_name,
-            report_year=report_year,
-            report_month=report_month,
-            report_month_num=report_month_num,
-            age_month_label=age_month_label,
-            report_label=f"{report_month} {report_year}",
-            current_year=today.year
-        )
+        return {
+            "enrollment_rows": enrollment_rows,
+            "branch_name": branch_name,
+            "report_year": report_year,
+            "report_month": report_month,
+            "report_month_num": report_month_num,
+            "age_month_label": age_month_label,
+            "report_label": f"{report_month} {report_year}"
+        }
 
     finally:
         cur.close()
+
+
+# =========================================================
+# ENROLLMENT REPORT PAGE
+# =========================================================
+
+def model_enrollment_report():
+
+    report = _build_enrollment_report_data()
+
+    return render_template(
+        "admin/report/enrollment.html",
+        enrollment_rows=report["enrollment_rows"],
+        branch_name=report["branch_name"],
+        report_year=report["report_year"],
+        report_month=report["report_month"],
+        report_month_num=report["report_month_num"],
+        age_month_label=report["age_month_label"],
+        report_label=report["report_label"],
+        current_year=date.today().year
+    )
+
+
+# =========================================================
+# DOWNLOAD ENROLLMENT REPORT PDF
+# =========================================================
+
+def model_enrollment_report_pdf():
+    """Generate PDF containing the selected month's enrollments."""
+
+    report = _build_enrollment_report_data()
+
+    enrollment_rows = report["enrollment_rows"]
+    branch_name = report["branch_name"]
+    report_year = report["report_year"]
+    report_month = report["report_month"]
+    age_month_label = report["age_month_label"]
+
+    output = io.BytesIO()
+
+    document = SimpleDocTemplate(
+        output,
+        pagesize=landscape(A4),
+        rightMargin=45,
+        leftMargin=45,
+        topMargin=45,
+        bottomMargin=45
+    )
+
+    styles = getSampleStyleSheet()
+
+    # -----------------------------------------------------
+    # PDF TEXT STYLES
+    # Same reference design as Teacher Report PDF.
+    # -----------------------------------------------------
+
+    title_style = ParagraphStyle(
+        "EnrollmentReportTitle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        leading=21,
+        textColor=colors.black,
+        alignment=TA_LEFT,
+        spaceBefore=0,
+        spaceAfter=7.5
+    )
+
+    term_style = ParagraphStyle(
+        "EnrollmentReportTerm",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=12,
+        leading=17,
+        textColor=colors.black,
+        alignment=TA_LEFT,
+        spaceBefore=0,
+        spaceAfter=2
+    )
+
+    branch_style = ParagraphStyle (
+        "EnrollmentReportBranch",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=12,
+        leading=17,
+        textColor=colors.black,
+        alignment=TA_LEFT,
+        spaceBefore=0,
+        spaceAfter=6
+    )
+
+    body_style = ParagraphStyle(
+        "EnrollmentReportBody",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9,
+        leading=12,
+        textColor=colors.HexColor("#333333"),
+        alignment=TA_LEFT
+    )
+
+    center_style = ParagraphStyle(
+        "EnrollmentReportCenter",
+        parent=body_style,
+        alignment=TA_CENTER
+    )
+
+    header_style = ParagraphStyle(
+        "EnrollmentReportHeader",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=11,
+        textColor=colors.HexColor("#3D4B5C"),
+        alignment=TA_CENTER
+    )
+
+    elements = []
+
+    # -----------------------------------------------------
+    # TITLE
+    # -----------------------------------------------------
+
+    elements.append(
+        Paragraph(
+            f"Enrollment Report",
+            title_style
+        )
+    )
+
+    # Selected month and year.
+    elements.append(
+        Paragraph(
+            f"Month and Year: {escape(str(report_month))} {report_year}",
+            term_style
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Name of Center: {escape(str(branch_name or ''))}",
+            branch_style
+        )
+    )
+
+    # -----------------------------------------------------
+    # TABLE DATA
+    # -----------------------------------------------------
+
+    headers = [
+        "No",
+        "Date of Enrollment",
+        "Child's Name",
+        "Date of Birth",
+        f"Age ({age_month_label})",
+        "Class (Language)"
+    ]
+
+    table_data = [[
+        Paragraph(header, header_style)
+        for header in headers
+    ]]
+
+    if enrollment_rows:
+
+        for student in enrollment_rows:
+
+            table_data.append([
+                Paragraph(
+                    escape(str(student.get("no", ""))),
+                    center_style
+                ),
+                Paragraph(
+                    escape(str(student.get("date", ""))),
+                    center_style
+                ),
+                Paragraph(
+                    escape(str(student.get("name", ""))),
+                    body_style
+                ),
+                Paragraph(
+                    escape(str(student.get("dob", ""))),
+                    center_style
+                ),
+                Paragraph(
+                    escape(str(student.get("age", ""))),
+                    center_style
+                ),
+                Paragraph(
+                    escape(str(student.get("class_language", ""))),
+                    center_style
+                )
+            ])
+
+    else:
+
+        table_data.append([
+            Paragraph("No enrollment data found.", center_style),
+            "",
+            "",
+            "",
+            "",
+            ""
+        ])
+
+    # -----------------------------------------------------
+    # TABLE DIMENSIONS
+    # -----------------------------------------------------
+
+    available_width = landscape(A4)[0] - 90
+
+    proportions = [
+        0.055,  # No.
+        0.15,   # Date of Enrollment
+        0.25,   # Child's Name
+        0.15,   # Date of Birth
+        0.12,   # Age
+        0.275   # Class (Language)
+    ]
+
+    column_widths = [
+        available_width * proportion
+        for proportion in proportions
+    ]
+
+    enrollment_table = Table(
+        table_data,
+        colWidths=column_widths,
+        repeatRows=1,
+        hAlign="LEFT"
+    )
+
+    table_style_commands = [
+        # Header.
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F4F6F8")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#3D4B5C")),
+
+        # Body.
+        ("BACKGROUND", (0, 1), (-1, -1), colors.white),
+        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+        ("TEXTCOLOR", (0, 1), (-1, -1), colors.black),
+
+        # Alignment.
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+
+        # Borders.
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#BFC3C7")),
+        ("LINEBELOW", (0, 0), (-1, 0), 1, colors.HexColor("#666666")),
+
+        # Cell spacing.
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+    ]
+
+    if not enrollment_rows:
+        table_style_commands.extend([
+            ("SPAN", (0, 1), (-1, 1)),
+            ("ALIGN", (0, 1), (-1, 1), "CENTER"),
+        ])
+
+    enrollment_table.setStyle(TableStyle(table_style_commands))
+
+    elements.append(enrollment_table)
+
+    document.build(elements)
+
+    output.seek(0)
+
+    filename = (
+        f"EnrollmentReport_{report_year}_{report_month}.pdf"
+    )
+
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/pdf"
+    )

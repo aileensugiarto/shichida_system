@@ -29,13 +29,14 @@ from model.admin.recap import model_recap
 from model.admin.account import model_edit_account, model_process_edit_account
 from model.admin.trial import model_trial, model_edit_trial, model_process_edit_trial, model_delete_trial, model_add_trial
 
-# REPORTS
-from model.admin.teacher_report import model_teacher_report
-from model.admin.student_report import model_student_report
-from model.admin.enrollment import model_enrollment_report
-from model.admin.withdrawal import model_withdrawal_report
-from model.admin.summary import model_monthly_summary
+# Reports
+from model.admin.teacher_report import model_teacher_report, model_teacher_report_pdf
+from model.admin.student_report import model_student_report, model_student_report_pdf
+from model.admin.withdrawal import model_withdrawal_report, model_withdrawal_report_pdf
+from model.admin.enrollment import model_enrollment_report, model_enrollment_report_pdf
+from model.admin.summary import model_monthly_summary, model_monthly_summary_pdf
 
+# DIRECTOR
 from model.director.auth import model_director_signup, model_director_login, model_director_logout, login_required_director
 from model.director.branch import model_branch, model_add_branch, model_edit_branch, model_process_edit_branch, model_delete_branch
 from model.director.admin import model_admin, model_add_admin, model_edit_admin, model_process_edit_admin, model_delete_admin
@@ -45,7 +46,10 @@ from model.director.payment import model_director_payment
 from model.director.schedule import model_director_schedule
 from model.director.account import model_edit_director_account, model_process_edit_director_account
 
+# from model.teacher.teacher_schedule_ori import model_teacher_schedule
 from model.teacher.teacher_schedule import model_teacher_schedule
+
+from model.admin.schedule import build_teacher_schedule_map
 
 app = Flask(__name__)
 
@@ -53,7 +57,7 @@ app.secret_key = 'aileen'
 app.config['MYSQL_HOST'] = 'localhost'
 app.config['MYSQL_USER'] = 'root'
 app.config['MYSQL_PASSWORD'] = ''
-app.config['MYSQL_DB'] = 'shichida_system'
+app.config['MYSQL_DB'] = 'shichida_system_test'
 app.config['MYSQL_PORT'] = 3306
 
 mysql.init_app(app)
@@ -86,75 +90,13 @@ def process_edit_account():
     return model_process_edit_account()
 
 # DASHBOARD
-# @app.route('/dashboard_admin')
-# @login_required
-# def dashboard_admin():
-#   if "loggedin" in session:
-#     cur = mysql.connection.cursor()
 
-#     today = datetime.now(ZoneInfo("Asia/Jakarta")).date()
-#     cur.execute("""
-#       SELECT 
-#         tbl_schedule.date, 
-#         tbl_schedule.start_time, 
-#         tbl_schedule.end_time, 
-#         tbl_teacher.name AS teacher, 
-#         tbl_level.level_name,
-#         GROUP_CONCAT(tbl_student.name SEPARATOR ', ') AS students
-#       FROM tbl_schedule
-#       JOIN tbl_teacher ON tbl_schedule.id_teacher = tbl_teacher.id_teacher
-#       JOIN tbl_level ON tbl_schedule.id_level = tbl_level.id_level
-#       LEFT JOIN tbl_attendance ON tbl_schedule.id_schedule = tbl_attendance.id_schedule
-#       LEFT JOIN tbl_student ON tbl_attendance.id_student = tbl_student.id_student
-#       WHERE tbl_schedule.date = %s 
-#       AND tbl_schedule.id_admin = %s
-#       GROUP BY 
-#         tbl_schedule.date,
-#         tbl_schedule.start_time,
-#         tbl_schedule.end_time,
-#         tbl_teacher.name,
-#         tbl_level.level_name
-#       ORDER BY 
-#         tbl_schedule.start_time ASC
-#       """, (today, session['id_admin']))
-#     data = cur.fetchall()
-
-#     # Total Students
-#     cur.execute("SELECT COUNT(id_student) FROM tbl_student WHERE id_admin = %s AND (is_trial IS NULL OR is_trial = 0)", (session['id_admin'], ))
-#     data_student = cur.fetchone()[0]
-
-#     # Total Teachers
-#     cur.execute("SELECT COUNT(id_teacher) FROM tbl_teacher WHERE id_admin = %s", (session['id_admin'], ))
-#     data_teacher = cur.fetchone()[0]
-
-#     # Total Classes Today
-#     cur.execute("""
-#     SELECT COUNT(DISTINCT CONCAT(
-#         start_time,
-#         end_time,
-#         id_teacher,
-#         id_level,
-#         date
-#     ))
-#     FROM tbl_schedule
-#     WHERE date=%s
-#     AND id_admin=%s
-# """, (
-#     today,
-#     session['id_admin']
-# ))
-#     data_classes_today = cur.fetchone()[0]
-
-#     cur.close()
-
-#     return render_template('admin/dashboard.html', total_student=data_student, total_teacher=data_teacher, data_schedule=data, total_classes_today=data_classes_today)
-
-#   flash("Please Login", "danger")
-#   return redirect(url_for('login'))
 @app.route('/dashboard_admin')
 @login_required
 def dashboard_admin():
+
     if "loggedin" in session:
+
         cur = mysql.connection.cursor()
 
         # =====================================================
@@ -164,120 +106,83 @@ def dashboard_admin():
             ZoneInfo("Asia/Jakarta")
         ).date()
 
+        # TEMPORARY TESTING: FORCE THURSDAY
+        # today_day = "THU"
+
+        # When testing is finished, restore:
         today_day = today.strftime("%a").upper()
 
         # =====================================================
         # TODAY'S SCHEDULE
-        # Uses the NEW recurring tbl_teacher_schedule
+        # USE THE SAME FILTERING AS TEACHER SCHEDULE PAGE
         # =====================================================
-        cur.execute("""
-            SELECT
-                ts.id_teacher_schedule,
-                ts.start_time,
-                ts.end_time,
-
-                t.name AS teacher,
-
-                l.level_name,
-
-                st.name AS student_name,
-                tr.name AS trial_name,
-
-                CASE
-                    WHEN ts.id_trial_student IS NOT NULL
-                    THEN 'trial'
-                    ELSE 'current'
-                END AS student_type,
-
-                ts.notes
-
-            FROM tbl_teacher_schedule ts
-
-            JOIN tbl_teacher t
-                ON ts.id_teacher = t.id_teacher
-
-            JOIN tbl_level l
-                ON ts.id_level = l.id_level
-
-            LEFT JOIN tbl_student st
-                ON ts.id_student = st.id_student
-
-            LEFT JOIN tbl_trial_student tr
-                ON ts.id_trial_student = tr.id_trial_student
-
-            WHERE ts.class_day = %s
-              AND ts.id_admin = %s
-
-            ORDER BY
-                ts.start_time ASC,
-                t.name ASC,
-                COALESCE(st.name, tr.name) ASC
-        """, (
+        schedule_map = build_teacher_schedule_map(
             today_day,
-            session['id_admin']
-        ))
-
-        schedule_rows = cur.fetchall()
+            reference_date=today
+        )
 
         # =====================================================
         # GROUP STUDENTS BY TEACHER + TIME
         # =====================================================
         schedule_classes = {}
 
-        for row in schedule_rows:
+        for teacher_id, teacher in schedule_map.items():
 
-            (
-                schedule_id,
-                start_time,
-                end_time,
-                teacher,
-                level_name,
-                student_name,
-                trial_name,
-                student_type,
-                notes
-            ) = row
+            for slot_key, students in teacher["slots"].items():
 
-            # Each teacher + time slot becomes one class card
-            key = (
-                teacher,
-                start_time,
-                end_time
-            )
+                # Skip empty time slots
+                if not students:
+                    continue
 
-            if key not in schedule_classes:
-                schedule_classes[key] = {
-                    "start_time": start_time,
-                    "end_time": end_time,
-                    "teacher": teacher,
-                    "levels": [],
-                    "students": []
-                }
+                start_time, end_time = slot_key
 
-            # =================================================
-            # ADD LEVEL
-            # =================================================
-            if (
-                level_name
-                and level_name not in schedule_classes[key]["levels"]
-            ):
-                schedule_classes[key]["levels"].append(
-                    level_name
+                # Each teacher + time slot becomes one class card
+                key = (
+                    teacher["name"],
+                    start_time,
+                    end_time
                 )
 
-            # =================================================
-            # ADD STUDENT
-            # =================================================
-            student_name = student_name or trial_name
+                if key not in schedule_classes:
+                    schedule_classes[key] = {
+                        "start_time": start_time,
+                        "end_time": end_time,
+                        "teacher": teacher["name"],
+                        "levels": [],
+                        "students": []
+                    }
 
-            if student_name:
-                schedule_classes[key]["students"].append({
-                    "name": student_name,
-                    "type": student_type,
-                    "notes": notes
-                })
+                # =================================================
+                # ADD STUDENTS AND LEVELS
+                # =================================================
+                for student in students:
+
+                    level_name = student["level_name"]
+
+                    if (
+                        level_name
+                        and level_name not in schedule_classes[key]["levels"]
+                    ):
+                        schedule_classes[key]["levels"].append(
+                            level_name
+                        )
+
+                    schedule_classes[key]["students"].append({
+                        "name": student["name"],
+                        "type": student["student_type"],
+                        "notes": student["notes"],
+                        "is_replacement": student["is_replacement"]
+                    })
 
         data = list(schedule_classes.values())
+
+        # Sort classes by start time and teacher
+        data.sort(
+            key=lambda item: (
+                str(item["start_time"]),
+                item["teacher"]
+            )
+        )
 
         # =====================================================
         # TOTAL STUDENTS
@@ -306,27 +211,13 @@ def dashboard_admin():
 
         data_teacher = cur.fetchone()[0]
 
+        cur.close()
+
         # =====================================================
         # TOTAL CLASSES TODAY
+        # Count only the class cards actually displayed
         # =====================================================
-        cur.execute("""
-            SELECT COUNT(DISTINCT CONCAT(
-                start_time,
-                end_time,
-                id_teacher
-            ))
-            FROM tbl_teacher_schedule
-
-            WHERE class_day = %s
-              AND id_admin = %s
-        """, (
-            today_day,
-            session['id_admin']
-        ))
-
-        data_classes_today = cur.fetchone()[0]
-
-        cur.close()
+        data_classes_today = len(data)
 
         # =====================================================
         # SEND DATA TO DASHBOARD
@@ -341,6 +232,7 @@ def dashboard_admin():
 
     flash("Please Login", "danger")
     return redirect(url_for('login'))
+
 
 # STUDENT
 @app.route('/student')
@@ -612,30 +504,56 @@ def delete_trial(id):
 @login_required
 def teacher_report():
   return model_teacher_report()
+# DOWNLOAD TEACHER REPORT PDF
+@app.route('/teacher_report/pdf')
+@login_required
+def teacher_report_pdf():
+    return model_teacher_report_pdf()
 
 # STUDENT REPORT
 @app.route('/student_report')
 @login_required
 def student_report():
   return model_student_report()
-
-# ENROLLMENT REPORT
-@app.route('/enrollment_report')
+# STUDENT REPORT PDF
+@app.route('/student_report/pdf')
 @login_required
-def enrollment_report():
-   return model_enrollment_report()
+def student_report_pdf():
+    return model_student_report_pdf()
 
 # WITHDRAWAL REPORT
 @app.route('/withdrawal_report')
 @login_required
 def withdrawal_report():
-   return model_withdrawal_report()
+  return model_withdrawal_report()
+# WITHDRAWAL PDF
+@app.route('/withdrawal_report/pdf')
+def withdrawal_report_pdf():
+  return model_withdrawal_report_pdf()
+
+# ENROLLMENT REPORT
+@app.route('/enrollment_report')
+@login_required
+def enrollment_report():
+  return model_enrollment_report()
+
+# ENROLLMENT PDF
+@app.route("/enrollment_report/pdf")
+def enrollment_report_pdf():
+    return model_enrollment_report_pdf()
 
 # SUMMARY
 @app.route('/monthly_summary', methods=['GET', 'POST'])
 @login_required
 def monthly_summary():
-   return model_monthly_summary()
+  return model_monthly_summary()
+
+# SUMMARY PDF
+@app.route("/monthly_summary/pdf")
+def monthly_summary_pdf():
+  return model_monthly_summary_pdf()
+
+
 
 #################################################################################
 ################################## DIRECTOR #####################################

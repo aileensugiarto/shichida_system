@@ -263,6 +263,14 @@
                     </button>
                 </div>
 
+                <div class="col-auto ms-1">
+                    <a href="{{ url_for('monthly_summary_pdf', year=report_year, term=report_month_num) }}"
+                        class="btn btn-danger" style="font-size: 14px; font-weight: 500;">
+                        <i class="fa-solid fa-file-pdf me-2"></i>
+                        Download PDF
+                    </a>
+                </div>
+
             </form>
 
             <!-- PERIOD HEADER -->

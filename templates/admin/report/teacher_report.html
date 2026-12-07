@@ -204,6 +204,13 @@
         <div class="col-auto">
           <button class="btn apply-btn">Apply</button>
         </div>
+        <div class="col-auto ms-1">
+          <a href="{{ url_for('teacher_report_pdf', year=selected_year, term=selected_term) }}"
+            class="btn btn-danger" style="font-size: 14px; font-weight: 500;">
+            <i class="fa-solid fa-file-pdf me-2"></i>
+            Download PDF
+          </a>
+        </div>
       </form>
 
       <div class="period-header">
