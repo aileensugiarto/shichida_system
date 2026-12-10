@@ -23,7 +23,7 @@ from model.admin.schedule import (
     model_delete_student_meetings,
     model_delete_student_attendance,
 )
-from model.admin.payment import model_payment, model_edit_payment, model_process_edit_payment, model_delete_payment, model_add_payment, check_registration_status
+from model.admin.payment import model_payment, model_edit_payment, model_process_edit_payment, model_delete_payment, model_add_payment, check_registration_status, model_payment_pdf
 from model.admin.level import model_level, model_add_level, model_edit_level, model_process_edit_level, model_delete_level
 from model.admin.recap import model_recap
 from model.admin.account import model_edit_account, model_process_edit_account
@@ -428,6 +428,10 @@ def delete_payment(id):
 
 app.add_url_rule('/check_registration_status', 'check_registration_status', check_registration_status)
 
+# SUMMARY PDF
+@app.route("/payment/pdf")
+def payment_pdf():
+  return model_payment_pdf()
 
 # LEVEL
 @app.route('/level')
