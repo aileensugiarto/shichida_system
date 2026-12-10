@@ -260,7 +260,13 @@
 
       </div>
 
-      <a href="/add_payment" class="btn fw-bold mb-3" style="background-color: #ff682d; color: white;">Add Payment</a>
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <a href="/add_payment" class="btn fw-bold" style="background-color: #ff682d; color: white;">Add Payment</a>
+        <a href="{{ url_for('payment_pdf') }}" id="downloadPaymentPdf"
+          class="btn btn-danger" style="font-size: 14px; font-weight: 500;">
+          <i class="fa-solid fa-file-pdf me-2"></i>Download PDF
+        </a>
+      </div>
 
       <div class="table-responsive">
         <table class="table align-middle bg-white text-center">
@@ -531,6 +537,19 @@
           row.style.display = match ? "" : "none";
         });
         savePaymentFilters();
+        updatePaymentPdfLink();
+      }
+
+      // Keep the PDF download in sync with the currently selected filters.
+      const downloadPdfButton = document.getElementById("downloadPaymentPdf");
+
+      function updatePaymentPdfLink() {
+        const params = new URLSearchParams({
+          year: yearFilter.value,
+          term: termFilter.value,
+          search: searchInput.value.trim()
+        });
+        downloadPdfButton.href = "{{ url_for('payment_pdf') }}" + "?" + params.toString();
       }
 
       // ================= EVENTS =================

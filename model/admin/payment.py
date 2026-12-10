@@ -282,3 +282,307 @@ def check_registration_status():
     result = cur.fetchone()[0] > 0
     cur.close()
     return jsonify({"already_paid": result})
+
+
+def model_payment_pdf():
+    """Download the payments currently matching the page filters as a PDF."""
+
+    import io
+    from html import escape
+    from flask import send_file
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT
+    from reportlab.lib.units import mm
+    from reportlab.platypus import (
+        SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    )
+
+    selected_year = request.args.get("year", "").strip()
+    selected_term = request.args.get("term", "").strip()
+    search_name = request.args.get("search", "").strip().lower()
+
+    cur = mysql.connection.cursor()
+    try:
+        # Branch name for the report heading.
+        cur.execute("""
+            SELECT b.branch_name
+            FROM tbl_admin a
+            INNER JOIN tbl_branch b ON a.id_branch = b.id_branch
+            WHERE a.id_admin = %s
+            LIMIT 1
+        """, (session["id_admin"],))
+        branch_row = cur.fetchone()
+        branch_name = branch_row[0] if branch_row and branch_row[0] else ""
+
+        # Retrieve only this admin's payments.
+        cur.execute("""
+            SELECT
+                p.year,
+                p.term,
+                s.name,
+                p.tuition_fee,
+                p.registration_fee,
+                p.registration_amount,
+                p.discount_type,
+                p.discount_fee,
+                p.payment_date,
+                p.total_payment
+            FROM tbl_payment p
+            LEFT JOIN tbl_student s ON p.id_student = s.id_student
+            WHERE p.id_admin = %s
+            ORDER BY p.year DESC, p.term ASC, s.name ASC
+        """, (session["id_admin"],))
+        payment_rows = cur.fetchall()
+    finally:
+        cur.close()
+
+    # Apply the same year / term / student-name filtering as payment.html.
+    filtered_rows = []
+    for row in payment_rows:
+        payment_year, term_value, student_name = row[0], row[1], row[2] or ""
+        payment_year_text = str(payment_year or "")
+        student_name_text = str(student_name).strip()
+
+        term_tokens = []
+        for token in str(term_value or "").split(","):
+            token = token.strip()
+            if not token:
+                continue
+            if "-" in token:
+                year_part, term_part = token.split("-", 1)
+            else:
+                year_part, term_part = payment_year_text, token
+            term_tokens.append((str(year_part).strip(), str(term_part).strip()))
+
+        matches = True
+        if selected_year and not any(year == selected_year for year, _ in term_tokens):
+            matches = False
+        if selected_term and not any(term == selected_term for _, term in term_tokens):
+            matches = False
+        if search_name and search_name not in student_name_text.lower():
+            matches = False
+
+        if matches:
+            filtered_rows.append(row)
+
+    def rupiah(value):
+        try:
+            amount = int(float(value or 0))
+        except (TypeError, ValueError):
+            amount = 0
+        return "Rp " + f"{amount:,}".replace(",", ".")
+
+    def format_date(value):
+        if not value:
+            return ""
+        if hasattr(value, "strftime"):
+            return value.strftime("%d-%b-%y")
+        value = str(value)
+        try:
+            parsed = datetime.strptime(value[:10], "%Y-%m-%d")
+            return parsed.strftime("%d-%b-%y")
+        except (ValueError, TypeError):
+            return value[:10]
+
+    def format_terms(term_value, payment_year):
+        labels = []
+        for token in str(term_value or "").split(","):
+            token = token.strip()
+            if not token:
+                continue
+            if "-" in token:
+                year_part, term_part = token.split("-", 1)
+            else:
+                year_part, term_part = str(payment_year), token
+            labels.append(f"{year_part} - Term {term_part}")
+        return ", ".join(labels)
+
+    # Match the Student Report PDF page setup and typography.
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(A4),
+        rightMargin=12 * mm,
+        leftMargin=12 * mm,
+        topMargin=12 * mm,
+        bottomMargin=12 * mm
+    )
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "PaymentReportTitle",
+        parent=styles["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        leading=21,
+        textColor=colors.black,
+        alignment=TA_LEFT,
+        spaceBefore=0,
+        spaceAfter=7.5
+    )
+
+    subtitle_style = ParagraphStyle(
+        "PaymentReportSubtitle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=12,
+        leading=17,
+        textColor=colors.black,
+        alignment=TA_LEFT,
+        spaceBefore=0,
+        spaceAfter=6
+    )
+
+    cell_style = ParagraphStyle(
+        "PaymentTableCell",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=7.5,
+        leading=9,
+        textColor=colors.HexColor("#333333"),
+        alignment=TA_LEFT,
+        wordWrap="CJK"
+    )
+
+    center_style = ParagraphStyle(
+        "PaymentTableCellCenter",
+        parent=cell_style,
+        alignment=TA_CENTER
+    )
+
+    header_style = ParagraphStyle(
+        "PaymentTableHeader",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=7.5,
+        leading=9,
+        textColor=colors.HexColor("#222222"),
+        alignment=TA_CENTER
+    )
+
+    # Use the same title/subtitle hierarchy as Student Report.
+    # Year & Term text
+    year_text = selected_year if selected_year else "All year"
+
+    term_text = (
+        f"Term {selected_term}"
+        if selected_term
+        else "All term"
+    )
+
+    subtitle_text = f"Year and Term: {year_text} - {term_text}"
+
+    story = [
+        Paragraph(
+            f"Payment Report {escape(str(branch_name))}",
+            title_style
+        ),
+        Paragraph(escape(subtitle_text), subtitle_style),
+    ]
+
+    headers = [
+        "Term", "Name", "Tuition Fee",
+        "Registration", "Discount", "Date", "Total"
+    ]
+
+    def make_cell(value, align="left"):
+        value = str(value or "")
+        value = (
+            value.replace("&", "&amp;")
+                 .replace("<", "&lt;")
+                 .replace(">", "&gt;")
+        )
+        style = center_style if align == "center" else cell_style
+        return Paragraph(value, style)
+
+    def make_header(value):
+        return Paragraph(value, header_style)
+
+    table_data = [[make_header(header) for header in headers]]
+
+    for row in filtered_rows:
+        (
+            year, term, name, tuition, reg_status, reg_amount,
+            discount_type, discount_amount, payment_date, total
+        ) = row
+
+        registration_text = str(reg_status or "no")
+        if registration_text.lower() == "yes" and reg_amount:
+            registration_text += f"<br/>({rupiah(reg_amount)})"
+
+        discount_text = str(discount_type or "None")
+        if discount_type and discount_amount:
+            discount_text += f"<br/>({rupiah(discount_amount)})"
+
+        table_data.append([
+            make_cell(format_terms(term, year)),
+            make_cell(name),
+            make_cell(rupiah(tuition), "center"),
+            Paragraph(registration_text, center_style),
+            Paragraph(discount_text, center_style),
+            make_cell(format_date(payment_date), "center"),
+            Paragraph(f"<b>{rupiah(total)}</b>", center_style)
+        ])
+
+    if not filtered_rows:
+        table_data.append([
+            make_cell("No payment records found for the selected filters."),
+            "", "", "", "", "", ""
+        ])
+
+    available_width = landscape(A4)[0] - (24 * mm)
+    col_widths = [
+        available_width * 0.21,
+        available_width * 0.18,
+        available_width * 0.13,
+        available_width * 0.14,
+        available_width * 0.13,
+        available_width * 0.09,
+        available_width * 0.12
+    ]
+
+    payment_table = Table(
+        table_data,
+        colWidths=col_widths,
+        repeatRows=1,
+        hAlign="LEFT"
+    )
+
+    # Same monochrome table treatment as Student Report:
+    # white body, light-grey header, subtle grey grid, no alternating fills.
+    payment_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F0F0F0")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#222222")),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+        ("TEXTCOLOR", (0, 1), (-1, -1), colors.HexColor("#333333")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#C8C8C8")),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#888888")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5)
+    ]))
+
+    story.append(payment_table)
+    doc.build(story)
+    buffer.seek(0)
+
+    filename = "Payment_Report"
+    if selected_year:
+        filename += f"_{selected_year}"
+    if selected_term:
+        filename += f"_Term{selected_term}"
+    filename += ".pdf"
+
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name=filename,
+        mimetype="application/pdf"
+    )

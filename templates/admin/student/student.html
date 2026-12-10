@@ -270,6 +270,94 @@
       text-align: center;
     }
 
+    /* Clickable student name */
+    .student-history-trigger {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .student-history-trigger:hover {
+      color: #c73500;
+      /* text-decoration: underline; */
+    }
+
+    /* Student term history modal - follows the Teacher modal design */
+    .student-history-modal .modal-header {
+      border-bottom: 0;
+      background-color: #f4f6f9;
+    }
+
+    .student-history-modal .student-history-title {
+      font-family: Lexend;
+      font-size: 18px;
+      font-weight: 600;
+      color: black;
+    }
+
+    .student-history-modal .student-history-name {
+      color: #e84100;
+      font-weight: bold;
+    }
+
+    .student-history-modal .period-header-modal {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background-color: white;
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-family: Lexend;
+      font-size: 13px;
+      font-weight: 600;
+      color: black;
+      border: 1px solid #f1f1f1;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .student-history-modal .filter-input {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #dedede;
+    }
+
+    .student-history-modal .filter-input .input-group-text {
+      background-color: #fff1d9;
+      border: none;
+      color: #ff682d;
+    }
+
+    .student-history-modal .filter-input .form-select {
+      border: none;
+      box-shadow: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .student-history-modal .table-responsive {
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .student-history-modal .table thead {
+      background-color: #ffe066;
+      position: sticky;
+      top: 0;
+    }
+
+    .student-history-modal .table thead th {
+      font-family: Lexend;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
     .schedule-box {
       max-width: 110px;
       height: 24px;
@@ -527,7 +615,12 @@
               {% endif %}
               <td data-student-name="{{ s.name | lower }}">
                 <div class="name-box">
-                  <span>{{ s.name }}</span>
+                  <button type="button"
+                    class="student-history-trigger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#studentHistoryModal{{ s.id }}">
+                    {{ s.name }}
+                  </button>
                 </div>
               </td>
               <td>
@@ -624,6 +717,89 @@
         </table>
       </div>
     </div>
+
+    <!-- STUDENT TERM HISTORY MODALS -->
+    {% for history in student_term_histories %}
+    <div class="student-history-modal modal fade" id="studentHistoryModal{{ history.id }}"
+      tabindex="-1" aria-labelledby="studentHistoryModalLabel{{ history.id }}" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div class="w-100">
+              <div class="student-history-title" id="studentHistoryModalLabel{{ history.id }}">
+                Student History:
+                <span class="student-history-name">{{ history.name }}</span>
+              </div>
+              <div class="period-header-modal mt-2">
+                <i class="fa-regular fa-calendar-check" style="color:#e84100;"></i>
+                Join Date: {{ history.join_date if history.join_date else "-" }}
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body">
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <div class="input-group filter-input">
+                  <span class="input-group-text"><i class="fa-solid fa-calendar-days"></i></span>
+                  <select class="form-select history-year-filter">
+                    <option value="all">All Years</option>
+                    {% for y in history.rows | map(attribute='year') | unique | sort | reverse %}
+                    <option value="{{ y }}">{{ y }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="input-group filter-input">
+                  <span class="input-group-text"><i class="fa-solid fa-book-open"></i></span>
+                  <select class="form-select history-term-filter">
+                    <option value="all">All Terms</option>
+                    <option value="1">Term 1</option>
+                    <option value="2">Term 2</option>
+                    <option value="3">Term 3</option>
+                    <option value="4">Term 4</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover bg-white text-center align-middle mb-0">
+                <thead>
+                  <tr><th>Year</th><th>Term</th><th>Month</th><th>Status</th></tr>
+                </thead>
+                <tbody class="student-history-table-body">
+                  {% for item in history.rows %}
+                  <tr data-year="{{ item.year }}" data-term="{{ item.term }}">
+                    <td>{{ item.year }}</td>
+                    <td>Term {{ item.term }}</td>
+                    <td>{{ item.month_name }}</td>
+                    <td>
+                      {% if item.status == 'Current Student' %}
+                      <span class="badge bg-success">Current Student</span>
+                      {% elif item.status == 'Waiting List' %}
+                      <span class="badge bg-warning text-dark">Waiting List</span>
+                      {% elif item.status == 'Past Student' %}
+                      <span class="badge bg-secondary">Past Student</span>
+                      {% else %}
+                      <span class="badge bg-light text-dark">{{ item.status }}</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                  {% if not history.rows %}
+                  <tr><td colspan="4" class="text-center text-muted fw-bold">No term history available</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
 
   </div>
 
@@ -904,6 +1080,55 @@
     // INIT on load
     populateYears(currentYear);
   </script>
-</body>
+
+  <!-- Student Term History Filters -->
+  <script>
+    document.querySelectorAll(".student-history-modal").forEach(modal => {
+      const yearFilter = modal.querySelector(".history-year-filter");
+      const termFilter = modal.querySelector(".history-term-filter");
+      const tbody = modal.querySelector(".student-history-table-body");
+
+      function filterHistory() {
+        const selectedYear = yearFilter.value;
+        const selectedTerm = termFilter.value;
+        const rows = tbody.querySelectorAll("tr[data-year]");
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+          const yearMatch = selectedYear === "all" || row.dataset.year === selectedYear;
+          const termMatch = selectedTerm === "all" || row.dataset.term === selectedTerm;
+          const show = yearMatch && termMatch;
+          row.style.display = show ? "" : "none";
+          if (show) visibleCount++;
+        });
+
+        let emptyRow = tbody.querySelector(".history-empty-row");
+        if (visibleCount === 0) {
+          if (!emptyRow) {
+            emptyRow = document.createElement("tr");
+            emptyRow.className = "history-empty-row";
+            emptyRow.innerHTML = '<td colspan="4" class="text-center text-muted fw-bold">No term history found</td>';
+            tbody.appendChild(emptyRow);
+          }
+        } else if (emptyRow) {
+          emptyRow.remove();
+        }
+      }
+
+      yearFilter.addEventListener("change", filterHistory);
+      termFilter.addEventListener("change", filterHistory);
+
+      // Default the Year filter to the current year; keep Term set to All Terms.
+      yearFilter.value = String(new Date().getFullYear());
+
+      // Apply the default current-year + All Terms view immediately.
+      filterHistory();
+
+      // Re-apply the filters whenever this modal is opened.
+      // This ensures the table is populated correctly on the first opening too.
+      modal.addEventListener("shown.bs.modal", filterHistory);
+    });
+  </script>
+\n</body>
 
 </html>

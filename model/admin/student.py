@@ -162,6 +162,7 @@ def model_student():
 
     rows = cur.fetchall()
     students = []
+    student_term_histories = []
 
     for r in rows:
         (
@@ -176,11 +177,60 @@ def model_student():
 
         age = calculate_age(dob)
 
-        # 🔹 FIX join_date format
-        if isinstance(join_date, str) and join_date.strip():
-            join_date = datetime.strptime(join_date, "%Y-%m-%d").date()
-        else:
+        # Normalize Join Date for display and term-history calculations.
+        if isinstance(join_date, datetime):
+            join_date = join_date.date()
+        elif isinstance(join_date, str) and join_date.strip():
+            join_date = datetime.strptime(join_date[:10], "%Y-%m-%d").date()
+        elif not isinstance(join_date, date):
             join_date = None
+
+        # Build monthly history once per student, using the same effective
+        # tbl_student_period status logic as the existing All Terms view.
+        history_rows = []
+        if join_date:
+            history_end = indo_time_today()
+            history_year = join_date.year
+            history_month = join_date.month
+
+            while (history_year, history_month) <= (history_end.year, history_end.month):
+                history_term = get_term_from_month(history_month)
+
+                cur.execute("""
+                    SELECT status
+                    FROM tbl_student_period
+                    WHERE id_student = %s
+                      AND (year < %s OR (year = %s AND month <= %s))
+                    ORDER BY year DESC, month DESC
+                    LIMIT 1
+                """, (id_student, history_year, history_year, history_month))
+
+                history_period = cur.fetchone()
+                history_status = (
+                    history_period[0] if history_period and history_period[0]
+                    else "Current Student"
+                )
+
+                history_rows.append({
+                    "year": history_year,
+                    "term": history_term,
+                    "month": history_month,
+                    "month_name": month_to_word(history_month),
+                    "status": history_status
+                })
+
+                if history_month == 12:
+                    history_year += 1
+                    history_month = 1
+                else:
+                    history_month += 1
+
+        student_term_histories.append({
+            "id": id_student,
+            "name": name,
+            "join_date": format_date_display(join_date),
+            "rows": history_rows
+        })
 
         # =========================================
         # Schedule is selected per displayed year/month inside the term loop.
@@ -327,7 +377,8 @@ def model_student():
         filter_term=filter_term,
         filter_month=filter_month,
         filter_month_name=filter_month_name,
-        levels=levels
+        levels=levels,
+        student_term_histories=student_term_histories
     )
 
 
