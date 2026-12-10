@@ -257,6 +257,12 @@
                     {{ student.name }}
                   </span>
 
+                  {% if student.is_replacement %}
+                  <span class="badge bg-warning text-dark ms-1">
+                    Replacement
+                  </span>
+                  {% endif %}
+
                   {% if student.notes %}
                   <span class="student-note">
                     ({{ student.notes }})

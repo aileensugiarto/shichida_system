@@ -90,7 +90,6 @@ def process_edit_account():
     return model_process_edit_account()
 
 # DASHBOARD
-
 @app.route('/dashboard_admin')
 @login_required
 def dashboard_admin():
