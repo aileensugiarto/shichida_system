@@ -57,8 +57,45 @@
 
           <!-- Terms (year-aware, multiple selections allowed) -->
           <div class="form-group mb-3">
-            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Terms (can select multiple)</label>
-            <div id="termCheckboxes" class="mt-1" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));"></div>
+            <label style="font-weight: 500; font-size: 15px;" class="mb-1">Terms</label>
+            <div id="termCheckboxes" class="mt-1" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));">
+            </div>
+
+            <!-- Terms (year-aware, multiple selections allowed) -->
+            <div class="form-group mb-3">
+              <div id="termCheckboxes" class="mt-1" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));">
+              </div>
+
+              <!-- Collapsible Payment Term Information -->
+              <div>
+
+                <button type="button" class="btn btn-sm p-0 text-decoration-none" data-bs-toggle="collapse"
+                  data-bs-target="#paymentTermInfo" aria-expanded="false" aria-controls="paymentTermInfo"
+                  style="font-size: 12px; color: #d95b2b; font-weight: 600;">
+
+                  <i class="fa-solid fa-circle-info me-1"></i>
+                  Payment Term Information
+                  <i class="fa-solid fa-chevron-down ms-1"></i>
+                </button>
+
+                <div class="collapse mt-2" id="paymentTermInfo">
+                  <div class="p-3 rounded"
+                    style="background-color: #fff8e8; border: 1px solid #f5dfaa; font-size: 12px; line-height: 1.6;">
+
+                    Selecting more than one term means the student is making
+                    <u style="font-weight: 500;">one combined payment for multiple terms</u>
+                    (e.g. a special promotion or package).
+
+                    <br><br>
+
+                    If the student pays the regular tuition fee for each term,
+                    please create a
+                    <u style="font-weight: 500;">separate payment entry for each term</u>.
+                  </div>
+                </div>
+
+              </div>
+            </div>
           </div>
 
           <!-- Student -->
@@ -156,7 +193,6 @@
   </script>
 
   <script>
-    
     // ================= YEAR + YEAR-AWARE TERM CHECKBOXES =================
     const yearSelect = document.getElementById("yearSelect");
     const termCheckboxes = document.getElementById("termCheckboxes");
@@ -174,8 +210,10 @@
     }
 
     const selectedTermTokens = new Set();
+
     function renderTerms(centerYear) {
-      termCheckboxes.querySelectorAll("input[name='form_term']:checked").forEach(cb => selectedTermTokens.add(cb.value));
+      termCheckboxes.querySelectorAll("input[name='form_term']:checked").forEach(cb => selectedTermTokens.add(cb
+        .value));
       termCheckboxes.innerHTML = "";
       // Show a year before, selected year, and following year so cross-year payments are easy.
       [centerYear, centerYear + 1].forEach(year => {
