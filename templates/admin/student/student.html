@@ -637,7 +637,7 @@
               </td>
               <td>
                 <div class="schedule-box">
-                  {{s.class_schedule}}
+                  {{ s.class_schedule if s.class_schedule and s.class_schedule|string|trim not in ['-', 'None', ''] else 'No Schedule' }}
                 </div>
               </td>
               <td>
@@ -1129,6 +1129,6 @@
       modal.addEventListener("shown.bs.modal", filterHistory);
     });
   </script>
-</body>
+\n</body>
 
 </html>

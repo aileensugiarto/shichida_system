@@ -192,7 +192,12 @@
                   style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
                   <option value="" disabled selected>Select teacher</option>
                   {% for teacher in data_teacher %}
-                  <option value="{{ teacher[0] }}" {% if teacher[0]|string == schedule_teacher_id|string %}selected{% endif %}>{{ teacher[1] }}</option>
+                  <option value="{{ teacher[0] }}"
+                    {% if teacher[0]|string == (schedule_teacher_id if schedule_teacher_id else period_teacher_id)|string %}
+                      selected
+                    {% endif %}>
+                    {{ teacher[1] }}
+                  </option>
                   {% endfor %}
                 </select>
               </div>
@@ -200,7 +205,7 @@
               <!-- Class Day -->
               <div class="form-group mb-3">
                 <label style="font-weight: 500; font-size: 15px;" class="mb-1">Class Day</label>
-                <select name="form_class_day" class="form-select" required
+                <select name="form_class_day" class="form-select"
                   style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
                   <option value="" disabled {% if not schedule_day %}selected{% endif %}>Select day</option>
                   {% for day, day_label in [('MON','Monday'),('TUE','Tuesday'),('WED','Wednesday'),('THU','Thursday'),('FRI','Friday'),('SAT','Saturday')] %}
@@ -212,7 +217,7 @@
               <!-- Class Time -->
               <div class="form-group mb-3">
                 <label style="font-weight: 500; font-size: 15px;" class="mb-1">Class Time</label>
-                <select name="form_class_time" class="form-select" required
+                <select name="form_class_time" class="form-select"
                   style="width: 100%; height: 33px; border-radius: 8px; font-size: 14px;">
                   <option value="">Select time</option>
                   {% for slot in schedule_slots %}
