@@ -5,7 +5,6 @@ from db import mysql
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import calendar
-from collections import defaultdict
 
 TERM_MONTHS = {
     1: [1, 2, 3],
@@ -69,61 +68,6 @@ def get_effective_student_schedule(cur, student_id, admin_id, year, month):
             else (0, 0)
         )
         if not schedule or marker_period >= schedule_period:
-            return None
-
-    return schedule
-
-
-def pick_period(period_list, year, month):
-    """Return the latest period row effective on or before the selected month."""
-    result = None
-    for period in period_list:
-        if (period[0], period[1]) <= (year, month):
-            result = period
-        else:
-            break
-    return result
-
-
-def pick_schedule(sched_list, year, month):
-    """Choose the same effective schedule as get_effective_student_schedule()."""
-    best = None
-    best_key = None
-    null_best = None
-
-    for schedule in sched_list:
-        sy, sm = schedule[6], schedule[7]
-
-        if sy is None:
-            if null_best is None or schedule[0] > null_best[0]:
-                null_best = schedule
-        elif (sy, sm or 0) <= (year, month):
-            key = (sy, sm or 0, schedule[0])
-            if best_key is None or key > best_key:
-                best = schedule
-                best_key = key
-
-    return best or null_best
-
-
-def resolve_schedule(sched_list, marker_list, year, month):
-    """Apply period-specific No Schedule markers to the selected schedule."""
-    schedule = pick_schedule(sched_list, year, month)
-
-    marker = None
-    for marker_period in marker_list:
-        if marker_period <= (year, month) and (
-            marker is None or marker_period > marker
-        ):
-            marker = marker_period
-
-    if marker:
-        schedule_period = (
-            (int(schedule[6]), int(schedule[7]))
-            if schedule and schedule[6] is not None and schedule[7] is not None
-            else (0, 0)
-        )
-        if not schedule or marker >= schedule_period:
             return None
 
     return schedule
@@ -350,64 +294,23 @@ def model_student():
         filter_month = None
         filter_term = "all"
 
-    admin_id = session["id_admin"]
-
-    # Load levels once. Keep the existing age-sorted list for the template
-    # and build an ID-to-name lookup for the student rows.
+    # 🔹 FETCH LEVELS (SORT BY AGE RANGE)
     cur.execute("""
         SELECT
-            id_level,
             level_name,
             age_range,
             CAST(SUBSTRING_INDEX(age_range, '-', 1) AS DECIMAL(4,2)) AS min_age
         FROM tbl_level
         WHERE id_admin = %s
         ORDER BY min_age ASC
-    """, (admin_id,))
-    level_rows = cur.fetchall()
-    levels = [row[1] for row in level_rows]
-    level_map = {row[0]: row[1] for row in level_rows}
+    """, (session["id_admin"],))
 
-    # Preload every student period for this admin.
-    cur.execute("""
-        SELECT sp.id_student, sp.year, sp.month, sp.status, sp.id_level, t.name
-        FROM tbl_student_period sp
-        JOIN tbl_student s ON s.id_student = sp.id_student
-        LEFT JOIN tbl_teacher t ON t.id_teacher = sp.id_teacher
-        WHERE s.id_admin = %s
-        ORDER BY sp.id_student, sp.year, sp.month
-    """, (admin_id,))
-    periods_by_student = defaultdict(list)
-    for sid, y, m, status, id_level, teacher_name in cur.fetchall():
-        periods_by_student[sid].append(
-            (int(y), int(m), status, id_level, teacher_name)
-        )
+    levels = [row[0] for row in cur.fetchall()]
 
-    # Preload regular (non-trial, non-replacement) schedules.
-    cur.execute("""
-        SELECT id_student, id_teacher_schedule, id_teacher, class_day,
-               start_time, end_time, notes, year, month
-        FROM tbl_teacher_schedule
-        WHERE id_admin = %s
-          AND id_student IS NOT NULL
-          AND id_trial_student IS NULL
-          AND COALESCE(is_replacement, 0) = 0
-    """, (admin_id,))
-    schedules_by_student = defaultdict(list)
-    for row in cur.fetchall():
-        schedules_by_student[row[0]].append(row[1:])
+    cur.execute("SELECT id_level, level_name FROM tbl_level WHERE id_admin=%s", (session["id_admin"],))
+    level_map = dict(cur.fetchall())
 
-    # Preload explicit No Schedule markers.
-    cur.execute("""
-        SELECT id_student, year, month
-        FROM tbl_teacher_schedule_no_schedule
-        WHERE id_admin = %s
-    """, (admin_id,))
-    markers_by_student = defaultdict(list)
-    for sid, y, m in cur.fetchall():
-        markers_by_student[sid].append((int(y), int(m)))
-
-    # Fetch students after the shared lookup data has been loaded.
+    # 🔹 FETCH STUDENTS
     cur.execute("""
         SELECT
             id_student,
@@ -421,7 +324,7 @@ def model_student():
         WHERE id_admin = %s
           AND (is_trial = 0 OR is_trial IS NULL)
         ORDER BY name
-    """, (admin_id,))
+    """, (session["id_admin"],))
 
     rows = cur.fetchall()
     students = []
@@ -447,45 +350,59 @@ def model_student():
         elif not isinstance(join_date, date):
             join_date = None
 
-        # All database lookups for schedules and periods are already loaded.
+        # =========================================
+        # Schedule is selected per displayed year/month inside the term loop.
+
+        # 🔹 TERM LOOP
         if is_all_terms:
             term_month_pairs = [(None, m) for m in range(1, 13)]
         else:
             term_month_pairs = [(filter_term, filter_month)]
 
-        student_schedules = schedules_by_student.get(id_student, [])
-        student_markers = markers_by_student.get(id_student, [])
-        student_periods = periods_by_student.get(id_student, [])
-
         for _, month in term_month_pairs:
             term = get_term_from_month(month)
 
-            # Resolve the effective schedule in memory.
-            schedule = resolve_schedule(
-                student_schedules, student_markers, filter_year, month
+            # Use the same effective-schedule history as Edit Student:
+            # a deletion marker overrides older schedules until a newer
+            # schedule is added.
+            schedule = get_effective_student_schedule(
+                cur, id_student, session['id_admin'], filter_year, month
             )
             if schedule:
                 class_day, start_time, end_time = schedule[2], schedule[3], schedule[4]
-                start_time = (
-                    start_time.strftime("%H:%M")
-                    if hasattr(start_time, "strftime")
-                    else str(start_time)[:5]
-                )
-                end_time = (
-                    end_time.strftime("%H:%M")
-                    if hasattr(end_time, "strftime")
-                    else str(end_time)[:5]
-                )
+                start_time = start_time.strftime("%H:%M") if hasattr(start_time, "strftime") else str(start_time)[:5]
+                end_time = end_time.strftime("%H:%M") if hasattr(end_time, "strftime") else str(end_time)[:5]
                 class_display = f"{class_day} {start_time}-{end_time}"
             else:
                 class_display = "No Schedule"
 
-            # Resolve the latest student period in memory.
-            period = pick_period(student_periods, filter_year, month)
+            # 🔹 GET LATEST PERIOD DATA (IMPORTANT LOGIC)
+            cur.execute("""
+                SELECT
+                    sp.status,
+                    sp.id_teacher,
+                    sp.id_level,
+                    sp.class_type,
+                    t.name
+                FROM tbl_student_period sp
+                LEFT JOIN tbl_teacher t
+                    ON sp.id_teacher = t.id_teacher
+                WHERE sp.id_student = %s
+                  AND (
+                        sp.year < %s
+                        OR (sp.year = %s AND sp.month <= %s)
+                  )
+                ORDER BY sp.year DESC, sp.month DESC
+                LIMIT 1
+            """, (id_student, filter_year, filter_year, month))
 
+            period = cur.fetchone()
+
+            # 🔹 SAFE COPY
             display_join_date = join_date
             display_parent_name = parent_name
 
+            # 🔹 CHECK IF STUDENT HAS JOINED
             if not join_date:
                 joined = False
             else:
@@ -497,24 +414,47 @@ def model_student():
                     )
                 )
 
-            # Single month view: completely hide future students.
+            # =========================
+            # HANDLE NOT JOINED
+            # =========================
+
+            # Single month view:
+            # completely hide future students
             if not is_all_terms and not joined:
                 continue
 
+            # All terms view:
+            # show "Not Joined"
             if not joined:
                 display_status = "Not Joined"
                 teacher_name = ""
                 level_name = ""
-            elif period:
-                _, _, status, id_level, teacher_name = period
-                display_status = status if status else "Current Student"
-                teacher_name = teacher_name or ""
-                level_name = level_map.get(id_level, "") if id_level else ""
-            else:
-                display_status = "Current Student"
-                teacher_name = ""
-                level_name = ""
 
+            # =========================
+            # JOINED STUDENTS
+            # =========================
+            else:
+                if period:
+                    (
+                        status,
+                        id_teacher,
+                        id_level,
+                        period_class_type,
+                        teacher_name
+                    ) = period
+
+                    display_status = status if status else "Current Student"
+                    teacher_name = teacher_name if teacher_name else ""
+
+                    # Level names were loaded once above to avoid one query per student.
+                    level_name = level_map.get(id_level, "") if id_level else ""
+
+                else:
+                    display_status = "Current Student"
+                    teacher_name = ""
+                    level_name = ""
+
+            # 🔹 APPEND RESULT
             students.append({
                 "id": id_student,
                 "name": name,
