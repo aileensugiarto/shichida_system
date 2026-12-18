@@ -630,7 +630,7 @@
         </div>
 
         <!-- Table -->
-        <table class="table align-middle bg-white text-center">
+        <table id="studentTable" class="table align-middle bg-white text-center">
           <thead class="sticky-top">
             <tr class="text-nowrap">
               <th>No</th>
@@ -664,8 +664,7 @@
                 <div class="name-box">
                   <button type="button"
                     class="student-history-trigger"
-                    data-bs-toggle="modal"
-                    data-bs-target="#studentHistoryModal{{ s.id }}">
+                    data-student-id="{{ s.id }}">
                     {{ s.name }}
                   </button>
                 </div>
@@ -684,7 +683,7 @@
               </td>
               <td>
                 <div class="schedule-box">
-                  {{s.class_schedule}}
+                  {{ s.class_schedule if s.class_schedule and s.class_schedule.strip() != '-' else 'No Schedule' }}
                 </div>
               </td>
               <td>
@@ -765,137 +764,12 @@
       </div>
     </div>
 
-    <!-- STUDENT TERM HISTORY MODALS -->
-    {% for history in student_term_histories %}
-    <div class="student-history-modal modal fade" id="studentHistoryModal{{ history.id }}"
-      tabindex="-1" aria-labelledby="studentHistoryModalLabel{{ history.id }}" aria-hidden="true">
+    <!-- ONE SHARED STUDENT HISTORY MODAL (loaded on demand) -->
+    <div class="student-history-modal modal fade" id="studentHistoryModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-          <div class="modal-header">
-            <div class="w-100">
-              <div class="student-history-title" id="studentHistoryModalLabel{{ history.id }}">
-                Student History:
-                <span class="student-history-name">{{ history.name }}</span>
-              </div>
-              <div class="period-header-modal mt-2">
-                <i class="fa-regular fa-calendar-check" style="color:#e84100;"></i>
-                Join Date: {{ history.join_date if history.join_date else "-" }}
-              </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-
-          <div class="modal-body">
-            <div class="row g-2 mb-3">
-              <div class="col-md-6">
-                <div class="input-group filter-input">
-                  <span class="input-group-text"><i class="fa-solid fa-calendar-days"></i></span>
-                  <select class="form-select history-year-filter">
-                    <option value="all">All Years</option>
-                    {% for y in history.rows | map(attribute='year') | unique | sort | reverse %}
-                    <option value="{{ y }}">{{ y }}</option>
-                    {% endfor %}
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="input-group filter-input">
-                  <span class="input-group-text"><i class="fa-solid fa-book-open"></i></span>
-                  <select class="form-select history-term-filter">
-                    <option value="all">All Terms</option>
-                    <option value="1">Term 1</option>
-                    <option value="2">Term 2</option>
-                    <option value="3">Term 3</option>
-                    <option value="4">Term 4</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div class="table-responsive">
-              <table class="table table-hover bg-white text-center align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Year</th>
-                    <th>Term</th>
-                    <th>Month</th>
-                    <th>Status</th>
-                    <th>Tuition</th>
-                    <th>Registration</th>
-                    <th>Discount</th>
-                    <th>Date</th>
-                  </tr>
-                </thead>
-                <tbody class="student-history-table-body">
-                  {% for item in history.rows %}
-                  <tr data-year="{{ item.year }}" data-term="{{ item.term }}"
-                    data-payment-group="{{ item.payment_group }}">
-                    <td>{{ item.year }}</td>
-                    <td>Term {{ item.term }}</td>
-                    <td>{{ item.month_name[:3] | upper }}</td>
-                    <td class="history-status-cell">
-                      {% if item.status == 'Current Student' %}
-                      <span class="badge bg-success">Current Student</span>
-                      {% elif item.status == 'Waiting List' %}
-                      <span class="badge bg-warning text-dark">Waiting List</span>
-                      {% elif item.status == 'Past Student' %}
-                      <span class="badge bg-secondary">Past Student</span>
-                      {% else %}
-                      <span class="badge bg-light text-dark">{{ item.status }}</span>
-                      {% endif %}
-                    </td>
-                    {% if item.payment %}
-                      {% if item.payment.tuition_fee == 'No Payment' %}
-                      <td class="payment-history-cell no-payment-cell"
-                        data-payment-cell="{{ item.payment_group }}"
-                        colspan="4" rowspan="{{ item.payment_rowspan }}">
-                        No Payment
-                      </td>
-                      {% else %}
-                      <td class="payment-history-cell" data-payment-cell="{{ item.payment_group }}"
-                        rowspan="{{ item.payment_rowspan }}">{{ item.payment.tuition_fee }}</td>
-                      <td class="payment-history-cell" data-payment-cell="{{ item.payment_group }}"
-                        rowspan="{{ item.payment_rowspan }}">
-                        {% set reg_status = (item.payment.registration_status or 'none') | lower %}
-                        {% if reg_status == 'yes' %}
-                        <div><span class="badge bg-primary">Yes</span></div>
-                        {% if item.payment.registration_amount %}
-                        <div class="mt-1">{{ item.payment.registration_amount }}</div>
-                        {% endif %}
-                        {% elif reg_status == 'free' %}
-                        <span class="badge bg-success">Free</span>
-                        {% else %}
-                        <span class="badge bg-secondary">None</span>
-                        {% endif %}
-                      </td>
-                      <td class="payment-history-cell" data-payment-cell="{{ item.payment_group }}"
-                        rowspan="{{ item.payment_rowspan }}">
-                        {% if item.payment.discount_name %}
-                        <div><span class="badge bg-success">{{ item.payment.discount_name }}</span></div>
-                        {% if item.payment.discount_amount %}
-                        <div class="mt-1">{{ item.payment.discount_amount }}</div>
-                        {% endif %}
-                        {% else %}
-                        <span class="badge bg-secondary">None</span>
-                        {% endif %}
-                      </td>
-                      <td class="payment-history-cell" data-payment-cell="{{ item.payment_group }}"
-                        rowspan="{{ item.payment_rowspan }}">{{ item.payment.date }}</td>
-                      {% endif %}
-                    {% endif %}
-                  </tr>
-                  {% endfor %}
-                  {% if not history.rows %}
-                  <tr><td colspan="8" class="text-center text-muted fw-bold">No term history available</td></tr>
-                  {% endif %}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <div class="modal-content" id="studentHistoryContent"></div>
       </div>
     </div>
-    {% endfor %}
 
   </div>
 
@@ -1014,7 +888,7 @@
     const statusFilter = document.getElementById("statusFilter");
     const searchInput = document.getElementById("searchInput");
 
-    const rows = document.querySelectorAll("table tbody tr");
+    const rows = document.querySelectorAll("#studentTable tbody > tr");
 
     // -----------------------------------------
     // SAVE FILTERS
@@ -1177,20 +1051,42 @@
     populateYears(currentYear);
   </script>
 
-  <!-- Student Term History Filters -->
+  <!-- Student History: fetch only when a student name is clicked -->
   <script>
-    document.querySelectorAll(".student-history-modal").forEach(modal => {
-      const yearFilter = modal.querySelector(".history-year-filter");
-      const termFilter = modal.querySelector(".history-term-filter");
-      const tbody = modal.querySelector(".student-history-table-body");
+    const historyModalEl = document.getElementById("studentHistoryModal");
+    const historyContent = document.getElementById("studentHistoryContent");
+    const historyModal = bootstrap.Modal.getOrCreateInstance(historyModalEl);
 
-      // Keep the payment cells together while allowing the year/term filters
-      // to show only part of a combined payment's covered months.
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest(".student-history-trigger");
+      if (!button) return;
+
+      historyContent.innerHTML = '<div class="p-5 text-center"><div class="spinner-border" role="status"></div><div class="mt-2">Loading student history...</div></div>';
+      historyModal.show();
+
+      try {
+        const response = await fetch("/student_history/" + encodeURIComponent(button.dataset.studentId), {
+          headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        historyContent.innerHTML = await response.text();
+        initHistory(historyContent);
+      } catch (error) {
+        console.error("Unable to load student history:", error);
+        historyContent.innerHTML = '<div class="modal-header"><h5 class="modal-title">Student History</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body text-danger fw-bold">Failed to load student history. Please try again.</div>';
+      }
+    });
+
+    function initHistory(root) {
+      const yearFilter = root.querySelector(".history-year-filter");
+      const termFilter = root.querySelector(".history-term-filter");
+      const tbody = root.querySelector(".student-history-table-body");
+      if (!yearFilter || !termFilter || !tbody) return;
+
       const paymentCells = {};
       tbody.querySelectorAll("td[data-payment-cell]").forEach(cell => {
         const group = cell.dataset.paymentCell;
-        if (!paymentCells[group]) paymentCells[group] = [];
-        paymentCells[group].push(cell);
+        (paymentCells[group] = paymentCells[group] || []).push(cell);
       });
 
       function filterHistory() {
@@ -1201,26 +1097,18 @@
 
         rows.forEach((row, index) => {
           const previous = rows[index - 1];
-          const startsNewTerm = !previous || previous.dataset.year !== row.dataset.year || previous.dataset.term !== row.dataset.term;
-          row.classList.toggle("history-term-start", startsNewTerm);
-
-          const yearMatch = selectedYear === "all" || row.dataset.year === selectedYear;
-          const termMatch = selectedTerm === "all" || row.dataset.term === selectedTerm;
-          const show = yearMatch && termMatch;
+          row.classList.toggle("history-term-start", !previous || previous.dataset.year !== row.dataset.year || previous.dataset.term !== row.dataset.term);
+          const show = (selectedYear === "all" || row.dataset.year === selectedYear) &&
+                       (selectedTerm === "all" || row.dataset.term === selectedTerm);
           row.style.display = show ? "" : "none";
           if (show) visibleCount++;
         });
 
-        // Move each merged payment block to the first visible month in its
-        // group and resize its rowspan to the number of visible covered months.
         Object.entries(paymentCells).forEach(([group, cells]) => {
           cells.forEach(cell => cell.remove());
           const groupRows = rows.filter(row => row.dataset.paymentGroup === group && row.style.display !== "none");
           if (groupRows.length) {
-            cells.forEach(cell => {
-              cell.rowSpan = groupRows.length;
-              groupRows[0].appendChild(cell);
-            });
+            cells.forEach(cell => { cell.rowSpan = groupRows.length; groupRows[0].appendChild(cell); });
           }
         });
 
@@ -1239,17 +1127,12 @@
 
       yearFilter.addEventListener("change", filterHistory);
       termFilter.addEventListener("change", filterHistory);
-
-      // Default the Year filter to the current year; keep Term set to All Terms.
-      yearFilter.value = String(new Date().getFullYear());
-
-      // Apply the default current-year + All Terms view immediately.
+      const currentYear = String(new Date().getFullYear());
+      if ([...yearFilter.options].some(option => option.value === currentYear)) {
+        yearFilter.value = currentYear;
+      }
       filterHistory();
-
-      // Re-apply the filters whenever this modal is opened.
-      // This ensures the table is populated correctly on the first opening too.
-      modal.addEventListener("shown.bs.modal", filterHistory);
-    });
+    }
   </script>
 </body>
 

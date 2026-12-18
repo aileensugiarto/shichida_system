@@ -111,6 +111,169 @@ def get_student_period(cur, student_id, year, month):
     return cur.fetchone()
 
 
+
+def to_date(value):
+    """Normalize database date values to datetime.date."""
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str) and value.strip():
+        try:
+            return datetime.strptime(value[:10], "%Y-%m-%d").date()
+        except ValueError:
+            return None
+    return None
+
+
+def history_rupiah(value):
+    try:
+        amount = int(float(value or 0))
+    except (TypeError, ValueError):
+        amount = 0
+    return "Rp " + f"{amount:,}".replace(",", ".")
+
+
+def history_payment_date(value):
+    if not value:
+        return ""
+    try:
+        d = to_date(value)
+        return d.strftime("%d-%b-%y").lstrip("0") if d else str(value)
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def build_student_history(cur, id_student, join_date, id_admin):
+    """Build one student's history with one period query and one payment query."""
+    history_rows = []
+    if not join_date:
+        return history_rows
+
+    cur.execute("""
+        SELECT year, month, status
+        FROM tbl_student_period
+        WHERE id_student = %s
+        ORDER BY year, month
+    """, (id_student,))
+    periods = cur.fetchall()
+
+    end = indo_time_today()
+    y, m = join_date.year, join_date.month
+    i = 0
+    status = "Current Student"
+
+    while (y, m) <= (end.year, end.month):
+        while i < len(periods) and (int(periods[i][0]), int(periods[i][1])) <= (y, m):
+            status = periods[i][2] or "Current Student"
+            i += 1
+        history_rows.append({
+            "year": y, "term": get_term_from_month(m), "month": m,
+            "month_name": month_to_word(m), "status": status,
+            "payment_group": ""
+        })
+        if m == 12:
+            y, m = y + 1, 1
+        else:
+            m += 1
+
+    cur.execute("""
+        SELECT id_payment, term, year, tuition_fee, registration_fee,
+               registration_amount, discount_type, discount_fee, payment_date
+        FROM tbl_payment
+        WHERE id_student = %s AND id_admin = %s
+        ORDER BY payment_date ASC, id_payment ASC
+    """, (id_student, id_admin))
+
+    for (payment_id, raw_terms, payment_year, tuition_fee, registration_fee,
+         registration_amount, discount_type, discount_fee, payment_date) in cur.fetchall():
+        tokens = set(payment_term_tokens(raw_terms, payment_year))
+        matching = [idx for idx, item in enumerate(history_rows)
+                    if f"{item['year']}-{item['term']}" in tokens]
+        if not matching:
+            continue
+
+        reg_status = str(registration_fee or "none").strip().lower()
+        if reg_status not in ("yes", "free", "no"):
+            reg_status = "none"
+        payment_display = {
+            "tuition_fee": history_rupiah(tuition_fee) if tuition_fee not in (None, "") else "",
+            "registration_status": reg_status,
+            "registration_amount": history_rupiah(registration_amount)
+                if reg_status == "yes" and registration_amount not in (None, "") else "",
+            "discount_name": str(discount_type or "").strip(),
+            "discount_amount": history_rupiah(discount_fee)
+                if discount_fee not in (None, "", 0, "0") else "",
+            "date": history_payment_date(payment_date)
+        }
+
+        segments, current_segment = [], [matching[0]]
+        for idx in matching[1:]:
+            if idx == current_segment[-1] + 1:
+                current_segment.append(idx)
+            else:
+                segments.append(current_segment)
+                current_segment = [idx]
+        segments.append(current_segment)
+
+        for n, segment in enumerate(segments):
+            group_id = f"payment-{payment_id}-{n}"
+            history_rows[segment[0]]["payment"] = payment_display
+            history_rows[segment[0]]["payment_rowspan"] = len(segment)
+            for idx in segment:
+                history_rows[idx]["payment_group"] = group_id
+
+    idx = 0
+    while idx < len(history_rows):
+        item = history_rows[idx]
+        if item.get("payment_group"):
+            idx += 1
+            continue
+        key = (item["year"], item["term"])
+        segment = []
+        while idx < len(history_rows):
+            candidate = history_rows[idx]
+            if candidate.get("payment_group") or (candidate["year"], candidate["term"]) != key:
+                break
+            segment.append(idx)
+            idx += 1
+        if segment:
+            group_id = f"no-payment-{id_student}-{key[0]}-{key[1]}"
+            history_rows[segment[0]]["payment"] = {
+                "tuition_fee": "No Payment", "registration_fee": "No Payment",
+                "discount": "No Payment", "date": "No Payment"
+            }
+            history_rows[segment[0]]["payment_rowspan"] = len(segment)
+            for row_idx in segment:
+                history_rows[row_idx]["payment_group"] = group_id
+    return history_rows
+
+
+def model_student_history(student_id):
+    """AJAX endpoint handler; only loads history after a student is clicked."""
+    if "id_admin" not in session:
+        return "Unauthorized", 401
+    cur = mysql.connection.cursor()
+    try:
+        cur.execute("""
+            SELECT name, join_date FROM tbl_student
+            WHERE id_student = %s AND id_admin = %s
+              AND (is_trial = 0 OR is_trial IS NULL)
+        """, (student_id, session["id_admin"]))
+        row = cur.fetchone()
+        if not row:
+            return "Student not found", 404
+        name, join_date = row
+        join_date = to_date(join_date)
+        rows = build_student_history(cur, student_id, join_date, session["id_admin"])
+        return render_template(
+            "admin/student/student_history.html",
+            history={"id": student_id, "name": name,
+                     "join_date": format_date_display(join_date), "rows": rows}
+        )
+    finally:
+        cur.close()
+
 # STUDENT
 def model_student():
     cur = mysql.connection.cursor()
@@ -144,6 +307,9 @@ def model_student():
 
     levels = [row[0] for row in cur.fetchall()]
 
+    cur.execute("SELECT id_level, level_name FROM tbl_level WHERE id_admin=%s", (session["id_admin"],))
+    level_map = dict(cur.fetchall())
+
     # 🔹 FETCH STUDENTS
     cur.execute("""
         SELECT
@@ -162,7 +328,6 @@ def model_student():
 
     rows = cur.fetchall()
     students = []
-    student_term_histories = []
 
     for r in rows:
         (
@@ -184,179 +349,6 @@ def model_student():
             join_date = datetime.strptime(join_date[:10], "%Y-%m-%d").date()
         elif not isinstance(join_date, date):
             join_date = None
-
-        # Build monthly history once per student, using the same effective
-        # tbl_student_period status logic as the existing All Terms view.
-        history_rows = []
-        if join_date:
-            history_end = indo_time_today()
-            history_year = join_date.year
-            history_month = join_date.month
-
-            while (history_year, history_month) <= (history_end.year, history_end.month):
-                history_term = get_term_from_month(history_month)
-
-                cur.execute("""
-                    SELECT status
-                    FROM tbl_student_period
-                    WHERE id_student = %s
-                      AND (year < %s OR (year = %s AND month <= %s))
-                    ORDER BY year DESC, month DESC
-                    LIMIT 1
-                """, (id_student, history_year, history_year, history_month))
-
-                history_period = cur.fetchone()
-                history_status = (
-                    history_period[0] if history_period and history_period[0]
-                    else "Current Student"
-                )
-
-                history_rows.append({
-                    "year": history_year,
-                    "term": history_term,
-                    "month": history_month,
-                    "month_name": month_to_word(history_month),
-                    "status": history_status,
-                    "payment_group": ""
-                })
-
-                if history_month == 12:
-                    history_year += 1
-                    history_month = 1
-                else:
-                    history_month += 1
-
-        # Fetch this student's payment records. A single payment may cover
-        # one term or several terms (including terms across calendar years).
-        cur.execute("""
-            SELECT
-                id_payment, term, year, tuition_fee, registration_fee,
-                registration_amount, discount_type, discount_fee, payment_date
-            FROM tbl_payment
-            WHERE id_student = %s AND id_admin = %s
-            ORDER BY payment_date ASC, id_payment ASC
-        """, (id_student, session["id_admin"]))
-        payment_records = cur.fetchall()
-
-        def history_rupiah(value):
-            try:
-                amount = int(float(value or 0))
-            except (TypeError, ValueError):
-                amount = 0
-            return "Rp " + f"{amount:,}".replace(",", ".")
-
-        def history_payment_date(value):
-            if not value:
-                return ""
-            if isinstance(value, (datetime, date)):
-                formatted = value.strftime("%d-%b-%y")
-            else:
-                try:
-                    formatted = datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime("%d-%b-%y")
-                except (TypeError, ValueError):
-                    return str(value)
-            return formatted.lstrip("0")
-
-        # Map each payment to the monthly rows covered by its YYYY-T tokens.
-        # Payment cells are rendered once and span the matching months.
-        for payment in payment_records:
-            (payment_id, raw_terms, payment_year, tuition_fee,
-             registration_fee, registration_amount, discount_type,
-             discount_fee, payment_date) = payment
-
-            tokens = set(payment_term_tokens(raw_terms, payment_year))
-            matching_indices = [
-                index for index, item in enumerate(history_rows)
-                if f"{item['year']}-{item['term']}" in tokens
-            ]
-
-            if not matching_indices:
-                continue
-
-            registration_status = str(registration_fee or "none").strip().lower()
-            if registration_status not in ("yes", "free", "no"):
-                registration_status = "none"
-
-            # Keep the registration status separate from its amount so the
-            # template can render the correct badge and amount on two lines.
-            registration_amount_display = (
-                history_rupiah(registration_amount)
-                if registration_status == "yes" and registration_amount not in (None, "")
-                else ""
-            )
-
-            discount_name = str(discount_type or "").strip()
-            discount_amount_display = (
-                history_rupiah(discount_fee)
-                if discount_fee not in (None, "", 0, "0")
-                else ""
-            )
-
-            payment_display = {
-                "tuition_fee": history_rupiah(tuition_fee) if tuition_fee not in (None, "") else "",
-                "registration_status": registration_status,
-                "registration_amount": registration_amount_display,
-                "discount_name": discount_name,
-                "discount_amount": discount_amount_display,
-                "date": history_payment_date(payment_date)
-            }
-
-            # Usually all selected terms are consecutive. Split into separate
-            # visual spans if a single payment contains non-adjacent terms.
-            segments = []
-            current_segment = [matching_indices[0]]
-            for index in matching_indices[1:]:
-                if index == current_segment[-1] + 1:
-                    current_segment.append(index)
-                else:
-                    segments.append(current_segment)
-                    current_segment = [index]
-            segments.append(current_segment)
-
-            for segment_number, segment in enumerate(segments):
-                group_id = f"payment-{payment_id}-{segment_number}"
-                history_rows[segment[0]]["payment"] = payment_display
-                history_rows[segment[0]]["payment_rowspan"] = len(segment)
-                for index in segment:
-                    history_rows[index]["payment_group"] = group_id
-
-        # Give every unpaid term its own merged "No Payment" block.
-        # Paid blocks above remain merged across all terms covered by that payment.
-        index = 0
-        while index < len(history_rows):
-            item = history_rows[index]
-            if item.get("payment_group"):
-                index += 1
-                continue
-
-            term_key = (item["year"], item["term"])
-            segment = []
-            while index < len(history_rows):
-                candidate = history_rows[index]
-                if candidate.get("payment_group") or (candidate["year"], candidate["term"]) != term_key:
-                    break
-                segment.append(index)
-                index += 1
-
-            if segment:
-                group_id = f"no-payment-{id_student}-{term_key[0]}-{term_key[1]}"
-                no_payment_display = {
-                    "tuition_fee": "No Payment",
-                    "registration_fee": "No Payment",
-                    "discount": "No Payment",
-                    "date": "No Payment"
-                }
-                history_rows[segment[0]]["payment"] = no_payment_display
-                history_rows[segment[0]]["payment_rowspan"] = len(segment)
-                for row_index in segment:
-                    history_rows[row_index]["payment_group"] = group_id
-
-        student_term_histories.append({
-            "id": id_student,
-            "name": name,
-            "join_date": format_date_display(join_date),
-            "rows": history_rows
-        })
 
         # =========================================
         # Schedule is selected per displayed year/month inside the term loop.
@@ -454,18 +446,8 @@ def model_student():
                     display_status = status if status else "Current Student"
                     teacher_name = teacher_name if teacher_name else ""
 
-                    # GET LEVEL NAME
-                    if id_level:
-                        cur.execute("""
-                            SELECT level_name
-                            FROM tbl_level
-                            WHERE id_level = %s
-                        """, (id_level,))
-
-                        lvl = cur.fetchone()
-                        level_name = lvl[0] if lvl else ""
-                    else:
-                        level_name = ""
+                    # Level names were loaded once above to avoid one query per student.
+                    level_name = level_map.get(id_level, "") if id_level else ""
 
                 else:
                     display_status = "Current Student"
@@ -503,8 +485,7 @@ def model_student():
         filter_term=filter_term,
         filter_month=filter_month,
         filter_month_name=filter_month_name,
-        levels=levels,
-        student_term_histories=student_term_histories
+        levels=levels
     )
 
 

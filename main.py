@@ -6,7 +6,7 @@ from datetime import datetime, date
 from zoneinfo import ZoneInfo
 
 from model.admin.auth import model_signup, model_login, model_logout, login_required
-from model.admin.student import model_student, model_add_student, model_edit_student, model_process_edit_student, model_delete_student
+from model.admin.student import model_student, model_add_student, model_edit_student, model_process_edit_student, model_delete_student, model_student_history
 from model.admin.teacher import model_teacher, model_add_teacher, model_edit_teacher, model_process_edit_teacher, model_delete_teacher
 # from model.admin.schedule import model_schedule, model_add_schedule, model_edit_schedule, model_process_edit_schedule, model_delete_schedule, model_get_attendance, model_update_attendance, model_edit_master_schedule, model_process_edit_master_schedule, model_delete_master_schedule, model_get_attendance_by_attendance, model_print_schedule
 from model.admin.schedule import (
@@ -262,6 +262,11 @@ def process_edit_student():
 @login_required
 def delete_student(id):
   return model_delete_student(id)
+
+# STUDENT HISTORY
+@app.route('/student_history/<int:id>')
+def student_history(id):
+    return model_student_history(id)
 
 
 # TEACHER
