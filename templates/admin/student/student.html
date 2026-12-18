@@ -630,7 +630,7 @@
         </div>
 
         <!-- Table -->
-        <table class="table align-middle bg-white text-center">
+        <table id="studentsTable" class="table align-middle bg-white text-center">
           <thead class="sticky-top">
             <tr class="text-nowrap">
               <th>No</th>
@@ -1014,7 +1014,17 @@
     const statusFilter = document.getElementById("statusFilter");
     const searchInput = document.getElementById("searchInput");
 
-    const rows = document.querySelectorAll("table tbody tr");
+    // Only filter the main student list. The page also contains history-table
+    // rows inside modals, which should never be included in these filters.
+    const rows = Array.from(document.querySelectorAll("#studentsTable tbody tr"));
+    const searchableRows = rows.map(row => ({
+      row,
+      level: normalize(row.dataset.level),
+      age: row.dataset.age || "",
+      status: normalize(row.dataset.status),
+      name: normalize(row.querySelector("td[data-student-name]")?.dataset.studentName || ""),
+      numberCell: row.querySelector(".row-number")
+    }));
 
     // -----------------------------------------
     // SAVE FILTERS
@@ -1067,16 +1077,8 @@
       const selectedStatus = normalize(statusFilter.value);
       const searchValue = normalize(searchInput.value);
 
-      rows.forEach(row => {
-        const level = normalize(row.dataset.level);
-        const age = row.dataset.age || "";
-        const status = normalize(row.dataset.status);
-
-        const nameCell = row.querySelector("td[data-student-name]");
-        const studentName = nameCell ?
-          normalize(nameCell.dataset.studentName) :
-          "";
-
+      searchableRows.forEach(item => {
+        const { row, level, age, status, name: studentName } = item;
         let show = true;
 
         // NAME SEARCH
@@ -1109,13 +1111,9 @@
       // Renumber visible rows
       let visibleIndex = 1;
 
-      rows.forEach(row => {
-        if (row.style.display !== "none") {
-          const numberCell = row.querySelector(".row-number");
-
-          if (numberCell) {
-            numberCell.textContent = visibleIndex++;
-          }
+      searchableRows.forEach(item => {
+        if (item.row.style.display !== "none" && item.numberCell) {
+          item.numberCell.textContent = visibleIndex++;
         }
       });
 
@@ -1129,7 +1127,12 @@
     levelFilter.addEventListener("change", filterTable);
     ageSearch.addEventListener("input", filterTable);
     statusFilter.addEventListener("change", filterTable);
-    searchInput.addEventListener("input", filterTable);
+    // Avoid re-filtering the entire list on every keystroke.
+    let searchDebounce;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(filterTable, 120);
+    });
 
     // -----------------------------------------
     // RESTORE WHEN PAGE LOADS
