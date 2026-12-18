@@ -322,8 +322,14 @@
                   {% elif row[4]=='free' %}bg-success
                   {% elif row[4]=='already_paid' %}bg-warning
                   {% else %}bg-secondary{% endif %}" style="font-size: 11px;">
-                  {% if row[4]=='already_paid' %}
+                  {% if row[4] == 'already_paid' %}
                   already paid
+                  {% elif row[4] == 'no' or not row[4] %}
+                  None
+                  {% elif row[4] == 'yes' %}
+                  Yes
+                  {% elif row[4] == 'free' %}
+                  Free
                   {% else %}
                   {{ row[4] }}
                   {% endif %}
